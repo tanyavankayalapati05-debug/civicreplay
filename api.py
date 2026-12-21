@@ -9,6 +9,8 @@ from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
 from changes import compare_runs
+from replay import summarize as replay_summary, request_page as replay_request_page
+from typing import Literal
 from civicreplay import assert_source, canonicalize
 from source_report import build_report
 from sources import SOURCES
@@ -99,7 +101,7 @@ def create_app(data_dir=None):
     directory = Path(data_dir) if data_dir is not None else Path(__file__).resolve().parent / "data"
     app = FastAPI(
         title="CivicReplay API",
-        version="0.7.0",
+        version="0.9.0",
         description=(
             "An independent, read-only API for observed Dallas and Chicago 311 data. "
             "The local collector writes historical observations; this API does not contact "
@@ -231,6 +233,39 @@ def create_app(data_dir=None):
             resolve_run(db, to_run)
             result = compare_runs(db, from_run, to_run, example_limit=examples)
         return {"source": city, "coverage": COVERAGE, **result}
+
+    @app.get(PREFIX + "/cities/{city}/replay", tags=["Replay Studio"])
+    def replay(city: str, from_run: int = Query(..., ge=1),
+               to_run: int = Query(..., ge=1)):
+        """Return exact endpoint status paths and change categories for a capture pair."""
+        source = get_source(city)
+        if from_run > to_run:
+            raise HTTPException(422, "from_run must not follow to_run.")
+        with read_city(source, directory) as db:
+            resolve_run(db, from_run)
+            resolve_run(db, to_run)
+            result = replay_summary(db, from_run, to_run)
+        return {"source": city, "coverage": COVERAGE, **result}
+
+    @app.get(PREFIX + "/cities/{city}/replay/requests", tags=["Replay Studio"])
+    def replay_requests(
+        city: str, from_run: int = Query(..., ge=1),
+        to_run: int = Query(..., ge=1),
+        kind: Literal["all", "first_observed", "status_changed", "other_changed", "unchanged"] = "all",
+        flow: str | None = Query(None, min_length=24, max_length=24, pattern="^[0-9a-f]+$"),
+        after: str | None = Query(None, min_length=1, max_length=256),
+        limit: int = Query(12, ge=1, le=24),
+    ):
+        """Page request evidence for a selected status path or change category."""
+        source = get_source(city)
+        if from_run > to_run:
+            raise HTTPException(422, "from_run must not follow to_run.")
+        with read_city(source, directory) as db:
+            resolve_run(db, from_run)
+            resolve_run(db, to_run)
+            page = replay_request_page(db, from_run, to_run, kind=kind, flow=flow,
+                                       after_id=after, limit=limit)
+        return {"source": city, "from_run": from_run, "to_run": to_run, **page}
 
     return app
 
