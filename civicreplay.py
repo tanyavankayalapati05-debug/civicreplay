@@ -76,6 +76,14 @@ def connect(path):
         raise
 
 
+def assert_source(db, source_url):
+    """A local database stores observations of exactly one source endpoint."""
+    base = source_url.split("?", 1)[0]
+    if any(url.split("?", 1)[0] != base for (url,) in
+           db.execute("SELECT DISTINCT source_url FROM runs")):
+        raise ValueError("Database belongs to a different source; use the city-specific database")
+
+
 def capture(db, records, source_url, captured_at=None, *, before_commit=None):
     """Atomically record a run and append changed versions; repeat rows are safe."""
     captured_at = captured_at or datetime.now(timezone.utc).isoformat()
@@ -99,6 +107,8 @@ def capture(db, records, source_url, captured_at=None, *, before_commit=None):
             "INSERT INTO runs(captured_at,source_url,fetched,accepted,rejected) VALUES(?,?,?,?,?)",
             (captured_at, source_url, len(records), len(clean), rejected),
         )
+        # Check inside the write transaction to prevent cross-source merges.
+        assert_source(db, source_url)
         run_id = cursor.lastrowid
         for request_id, item in clean.items():
             payload = json.dumps(item, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
