@@ -1,6 +1,8 @@
+"""CivicReplay milestone 1: capture and compare public-service request snapshots.
 
-"""CivicReplay: public service request ingestion and historical storage."""
-
+Only a minimal allowlist of fields is collected. Missing records are not
+treated as deletions; the newest-records window may change between runs.
+"""
 import argparse
 import hashlib
 import json
@@ -11,341 +13,151 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-
 SOURCE = "https://www.dallasopendata.com/resource/4n3h-rfqm.json"
-
 FIELDS = (
-    "service_request_number",
-    "department",
-    "service_request_type",
-    "status",
-    "created_date",
-    "update_date",
-    "closed_date",
+    "service_request_number", "department", "service_request_type",
+    "status", "created_date", "update_date", "closed_date",
     "overall_service_request_due",
 )
-
-
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
-    run_id INTEGER PRIMARY KEY,
-    captured_at TEXT NOT NULL,
-    source_url TEXT NOT NULL,
-    fetched INTEGER NOT NULL,
-    accepted INTEGER NOT NULL,
-    rejected INTEGER NOT NULL
+    run_id INTEGER PRIMARY KEY, captured_at TEXT NOT NULL,
+    source_url TEXT NOT NULL, fetched INTEGER NOT NULL,
+    accepted INTEGER NOT NULL, rejected INTEGER NOT NULL
 );
-
 CREATE TABLE IF NOT EXISTS versions (
     version_id INTEGER PRIMARY KEY,
-    request_id TEXT NOT NULL,
-    run_id INTEGER NOT NULL REFERENCES runs(run_id),
-    payload TEXT NOT NULL,
-    digest TEXT NOT NULL,
-    change_type TEXT NOT NULL
-        CHECK(change_type IN ('first_seen', 'updated'))
+    request_id TEXT NOT NULL, run_id INTEGER NOT NULL REFERENCES runs(run_id),
+    payload TEXT NOT NULL, digest TEXT NOT NULL,
+    change_type TEXT NOT NULL CHECK(change_type IN ('first_seen', 'updated'))
 );
-
-CREATE INDEX IF NOT EXISTS version_request_idx
-ON versions(request_id, version_id DESC);
+CREATE INDEX IF NOT EXISTS version_request_idx ON versions(request_id, version_id DESC);
 """
 
 
 def canonicalize(row):
+    """Return a stable projection or reject a record lacking a usable identifier."""
     if not isinstance(row, dict):
         raise ValueError("record must be an object")
-
     request_id = row.get("service_request_number")
-
     if not isinstance(request_id, str) or not request_id.strip():
         raise ValueError("missing service request number")
-
-    if any(
-        row.get(field) is not None
-        and not isinstance(row[field], str)
-        for field in FIELDS
-    ):
+    if any(row.get(f) is not None and not isinstance(row[f], str) for f in FIELDS):
         raise ValueError("unexpected field type")
-
-    return {
-        field: row.get(field)
-        for field in FIELDS
-    }
+    return {field: row.get(field) for field in FIELDS}
 
 
 def fetch_recent(limit):
     if not 1 <= limit <= 10000:
         raise ValueError("limit must be between 1 and 10,000")
-
     params = {
         "$select": ",".join(FIELDS),
-        "$where": (
-            "service_request_number IS NOT NULL "
-            "AND update_date IS NOT NULL"
-        ),
+        "$where": "service_request_number IS NOT NULL AND update_date IS NOT NULL",
         "$order": "update_date DESC, service_request_number ASC",
         "$limit": str(limit),
     }
-
     url = SOURCE + "?" + urlencode(params)
-
-    req = Request(
-        url,
-        headers={
-            "User-Agent": "CivicReplay-Portfolio/0.1",
-            "Accept": "application/json"
-        }
-    )
-
+    req = Request(url, headers={"User-Agent": "CivicReplay-Portfolio/0.1", "Accept": "application/json"})
     with urlopen(req, timeout=45) as response:
         rows = json.load(response)
-
     if not isinstance(rows, list):
         raise ValueError("unexpected API response")
-
     return rows, url
 
 
 def connect(path):
     db = sqlite3.connect(path)
-
     try:
         db.execute("PRAGMA foreign_keys = ON")
         db.executescript(SCHEMA)
         return db
-
     except BaseException:
         db.close()
         raise
 
 
-def capture(db, records, source_url, captured_at=None):
-    captured_at = (
-        captured_at
-        or datetime.now(timezone.utc).isoformat()
-    )
-
+def capture(db, records, source_url, captured_at=None, *, before_commit=None):
+    """Atomically record a run and append changed versions; repeat rows are safe."""
+    captured_at = captured_at or datetime.now(timezone.utc).isoformat()
     clean = {}
     rejected = 0
-
     for row in records:
         try:
             item = canonicalize(row)
             request_id = item["service_request_number"]
-
             if request_id in clean:
+                # First instance wins (source order is newest-first).
                 rejected += 1
                 continue
-
             clean[request_id] = item
-
         except ValueError:
             rejected += 1
-
-    counts = {
-        "fetched": len(records),
-        "accepted": len(clean),
-        "rejected": rejected,
-        "first_seen": 0,
-        "updated": 0,
-        "unchanged": 0
-    }
-
+    counts = {"fetched": len(records), "accepted": len(clean), "rejected": rejected,
+              "first_seen": 0, "updated": 0, "unchanged": 0}
     with db:
         cursor = db.execute(
-            """
-            INSERT INTO runs(
-                captured_at,
-                source_url,
-                fetched,
-                accepted,
-                rejected
-            )
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            (
-                captured_at,
-                source_url,
-                len(records),
-                len(clean),
-                rejected
-            )
+            "INSERT INTO runs(captured_at,source_url,fetched,accepted,rejected) VALUES(?,?,?,?,?)",
+            (captured_at, source_url, len(records), len(clean), rejected),
         )
-
         run_id = cursor.lastrowid
-
         for request_id, item in clean.items():
-            payload = json.dumps(
-                item,
-                sort_keys=True,
-                separators=(",", ":"),
-                ensure_ascii=False
-            )
-
-            digest = hashlib.sha256(
-                payload.encode()
-            ).hexdigest()
-
+            payload = json.dumps(item, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            digest = hashlib.sha256(payload.encode()).hexdigest()
             latest = db.execute(
-                """
-                SELECT digest
-                FROM versions
-                WHERE request_id = ?
-                ORDER BY version_id DESC
-                LIMIT 1
-                """,
-                (request_id,)
+                "SELECT digest FROM versions WHERE request_id=? ORDER BY version_id DESC LIMIT 1",
+                (request_id,),
             ).fetchone()
-
             if latest and latest[0] == digest:
                 counts["unchanged"] += 1
                 continue
-
             kind = "updated" if latest else "first_seen"
-
             db.execute(
-                """
-                INSERT INTO versions(
-                    request_id,
-                    run_id,
-                    payload,
-                    digest,
-                    change_type
-                )
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                (
-                    request_id,
-                    run_id,
-                    payload,
-                    digest,
-                    kind
-                )
+                "INSERT INTO versions(request_id,run_id,payload,digest,change_type) VALUES(?,?,?,?,?)",
+                (request_id, run_id, payload, digest, kind),
             )
-
             counts[kind] += 1
-
-    return {
-        "run_id": run_id,
-        **counts
-    }
+        if before_commit is not None:
+            before_commit(db, run_id, counts)
+    return {"run_id": run_id, **counts}
 
 
 def history(db, request_id):
     records = db.execute(
-        """
-        SELECT
-            r.captured_at,
-            v.change_type,
-            v.payload
-        FROM versions v
-        JOIN runs r ON r.run_id = v.run_id
-        WHERE v.request_id = ?
-        ORDER BY v.version_id
-        """,
-        (request_id,)
+        """SELECT r.captured_at, v.change_type, v.payload
+           FROM versions v JOIN runs r ON r.run_id=v.run_id
+           WHERE v.request_id=? ORDER BY v.version_id""", (request_id,)
     ).fetchall()
-
-    return [
-        {
-            "observed_at": date,
-            "change_type": kind,
-            "record": json.loads(payload)
-        }
-        for date, kind, payload in records
-    ]
+    return [{"observed_at": date, "change_type": kind, "record": json.loads(payload)}
+            for date, kind, payload in records]
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description=__doc__
-    )
-
-    parser.add_argument(
-        "--db",
-        default="data/civicreplay.sqlite"
-    )
-
-    sub = parser.add_subparsers(
-        dest="command",
-        required=True
-    )
-
-    ingest = sub.add_parser(
-        "capture",
-        help="Capture recently updated records"
-    )
-
-    ingest.add_argument(
-        "--limit",
-        type=int,
-        default=1000
-    )
-
-    hist = sub.add_parser(
-        "history",
-        help="Show observed request versions"
-    )
-
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--db", default="data/civicreplay.sqlite")
+    sub = parser.add_subparsers(dest="command", required=True)
+    ingest = sub.add_parser("capture", help="capture a bounded recent-record window")
+    ingest.add_argument("--limit", type=int, default=1000)
+    hist = sub.add_parser("history", help="show observed versions of one public request")
     hist.add_argument("request_id")
-
-    sub.add_parser(
-        "summary",
-        help="Show database totals"
-    )
-
+    sub.add_parser("summary", help="show totals for the local database")
     args = parser.parse_args()
-
     path = Path(args.db)
-    path.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
+    path.parent.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
-
     with connect(path) as db:
         if args.command == "capture":
             records, url = fetch_recent(args.limit)
-
-            report = capture(
-                db,
-                records,
-                url
-            )
-
-            report["elapsed_seconds"] = round(
-                time.perf_counter() - started,
-                3
-            )
-
+            report = capture(db, records, url)
+            report["elapsed_seconds"] = round(time.perf_counter() - started, 3)
         elif args.command == "history":
-            report = history(
-                db,
-                args.request_id
-            )
-
+            report = history(db, args.request_id)
         else:
             report = {
-                "runs": db.execute(
-                    "SELECT count(*) FROM runs"
-                ).fetchone()[0],
-
-                "distinct_requests": db.execute(
-                    """
-                    SELECT count(DISTINCT request_id)
-                    FROM versions
-                    """
-                ).fetchone()[0],
-
-                "stored_versions": db.execute(
-                    "SELECT count(*) FROM versions"
-                ).fetchone()[0]
+                "runs": db.execute("SELECT count(*) FROM runs").fetchone()[0],
+                "distinct_requests": db.execute("SELECT count(DISTINCT request_id) FROM versions").fetchone()[0],
+                "stored_versions": db.execute("SELECT count(*) FROM versions").fetchone()[0],
             }
-
-    print(
-        json.dumps(report, indent=2)
-    )
+    print(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":
