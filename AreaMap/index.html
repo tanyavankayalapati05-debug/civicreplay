@@ -1,0 +1,171 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Area map · CivicReplay</title><link rel="stylesheet" href="maplibre-gl.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f8fb;font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#14233b}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}header{background:white;border-bottom:1px solid #dfe4ed;padding:15px 4vw}a{color:#194db5;text-decoration:none;font-weight:600}button{font:inherit;cursor:pointer;border:0;color:inherit;background:none;padding:10px 16px;border-radius:12px;font-weight:600}button:hover{background:#eaf2ff}nav{background:#edf1f6;border-radius:15px;padding:4px;gap:0}button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #11345c24;color:#174cae}main{max-width:1450px;margin:auto;padding:22px 4vw}h1{font-size:32px;letter-spacing:-1px;margin:0}p{color:#50617a;margin:5px 0 16px}section{display:grid;grid-template-columns:1fr 320px;background:white;border-radius:20px;overflow:hidden;border:1px solid #d9e0ea}#map{height:clamp(470px,68vh,810px);background:#d9e4ee}aside{padding:20px;min-width:0}h2{font-size:20px;margin:0 0 6px}small{color:#53647b;display:block;font-size:14px}#list{overflow:auto;max-height:36vh}#list button{width:100%;display:flex;justify-content:space-between;border-bottom:1px solid #e6ebf0;padding:13px 8px;font-size:15px}#list b{color:#184695}#fit{color:#174cae;padding:8px}#stamp{margin-top:14px;font-size:14px}.leaflet-tooltip.cell{border:none;background:transparent;color:white;font:700 14px system-ui;box-shadow:none;text-shadow:0 1px 4px #00295b;pointer-events:none}.leaflet-popup-content{font:15px/1.5 system-ui}.leaflet-control-attribution a{font-weight:400}#tilemsg{color:#914013}
+@media(max-width:850px){section{display:block}main{padding:15px 12px}#map{height:46dvh;min-height:300px}header{padding:10px 12px}button{font-size:14px;padding:10px}h1{font-size:26px}header a{font-size:14px}aside{padding:14px}#list{max-height:230px}.line{flex-wrap:wrap}}
+
+.filters{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:14px;padding:14px 0}.filters[hidden]{display:none}label{font-size:14px;font-weight:600;min-width:0}select{margin-top:5px;display:block;width:100%;font:inherit;font-weight:400;color:inherit;border:1px solid #ccd5e2;background:white;padding:12px;border-radius:12px}#list button{text-align:left;align-items:center;gap:12px}#list b{white-space:nowrap}#list small{font-weight:400;font-size:13px}#legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:12px}#legend span:before{content:'';display:inline-block;background:var(--swatch);width:11px;height:11px;border-radius:3px;margin-right:6px}#list{max-height:39vh}#stamp{font-size:13px}
+@media(max-width:850px){.filters{grid-template-columns:1fr 1fr;gap:8px}.filters label:first-child{grid-column:1/-1}select{font-size:14px;padding:10px 4px}#list{max-height:270px}}
+#stage{position:relative;min-width:0;background:#dde7ee}#stage:fullscreen #map{height:100vh}#map{height:clamp(505px,70vh,900px)}#stage:fullscreen{width:100%;height:100%}.tools,#street{position:absolute;z-index:2;left:14px;top:14px;display:flex;gap:3px;padding:4px;background:#fffffff5;border-radius:15px;box-shadow:0 3px 15px #10294333}.tools button{padding:9px 12px;font-size:14px}#street{top:auto;bottom:36px;padding:10px 15px;font-size:14px}.maplibregl-ctrl-group button{padding:0;border-radius:0}.maplibregl-popup-content{padding:18px 24px 16px 15px;font:14px/1.5 system-ui;border-radius:15px}.maplibregl-popup-close-button{padding:3px 8px}.hint{font-size:14px;margin:12px 0;color:#425672}dialog{border:0;padding:18px;border-radius:20px;width:min(92vw,980px);color:#14233b}dialog::backdrop{background:#06142bc9}dialog img{width:100%;max-height:68vh;object-fit:contain;background:#101a29;border-radius:12px}.maplibregl-ctrl-attrib button{padding:0}main{padding-top:12px}.filters{padding:6px 0}#summary{margin:4px 0}#legend{margin:5px 0 10px}
+@media(max-width:850px){#map{height:58dvh;min-height:390px}.tools{left:8px;top:10px}.tools button{font-size:13px;padding:8px}#street{bottom:40px;left:9px;font-size:13px}}
+</style></head><body>
+<header><a href="../">← CivicReplay</a><nav aria-label="City"><button id="dallas">Dallas</button><button id="chicago">Chicago</button></nav></header>
+<main><div class="line"><h1 id="title">311 requests by area</h1><button id="fit">Show all areas</button></div>
+<div class="filters" id="filters" hidden><label>Issue type<select id="issue"></select></label><label>Compare from<select id="from"></select></label><label>View as of<select id="to"></select></label></div>
+<p id="summary" role="status">Reading saved map…</p><small id="tilemsg"></small>
+<div id="legend"></div><section><div id="stage"><div id="map" aria-label="Interactive map of approximate request areas"></div><div class="tools"><button id="town">Downtown</button><button id="tilt">2D</button><button id="photos">Photos</button></div><a target="_blank" rel="noopener" id="street">Street View near center ↗</a></div><aside><h2>Most reported areas</h2><p id="note">Choose an area to zoom in.</p><div id="list"></div><small id="stamp"></small></aside></section><div class="hint">Scroll or pinch to zoom. Right-drag to rotate and tilt. Buildings appear at street zoom where mapped. <a href="flat.html">Open 2D map</a></div>
+<dialog id="gallery"><div class="line"><h2 id="phototitle"></h2><button id="close">Close</button></div><img id="picture" alt=""><small id="credit"></small><div class="line"><a href="../images/ATTRIBUTION.md">Photo credits</a><button id="swap">Next photo →</button></div></dialog>
+<p style="font-size:14px;margin-top:14px">Locations come from city records. Some call types share a reporting location. Each square covers roughly 2 km per side. Only counts of at least three are displayed. Comparisons include squares meeting this minimum in both captures. The sample uses up to 2,000 recently stored IDs and their current mapped locations. Changes reflect what CivicReplay observed, including older requests first captured later. They do not measure new incidents or resolution rates.</p><p style="font-size:14px">Names refer to the square center only. Sources include <a href="https://services2.arcgis.com/rwnOSbfKSwyTBcwN/arcgis/rest/services/NeighborhoodAssociations/FeatureServer/0">Dallas neighborhood associations</a> and <a href="https://data.cityofchicago.org/Facilities-Geographic-Boundaries/Boundaries-Community-Areas/igwz-8jzy">Chicago community areas</a>. Unmatched centers show coordinates.</p>
+</main><script src="maplibre-gl.js"></script><script>
+const $=id=>document.getElementById(id);
+const centers={dallas:[-96.7993,32.7815],chicago:[-87.631,41.8843]};
+let cityKey='dallas',epoch=0,features=[],details=[],ready=false,popup,map;
+const camera=()=>({center:centers[cityKey],zoom:15.8,pitch:57,bearing:-24});
+const geo=()=>({type:'FeatureCollection',features});
+function panorama(lon,lat){
+ return 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+lat.toFixed(5)+','+lon.toFixed(5);
+}
+function update(){
+ if(ready)map.getSource('reports').setData(geo());
+}
+function clearMap(){features=[];details=[];popup?.remove();update()}
+function fit(){
+ if(!map||!features.length)return;
+ const bounds=new maplibregl.LngLatBounds();
+ features.forEach(f=>f.geometry.coordinates[0].forEach(x=>bounds.extend(x)));
+ popup?.remove();map.fitBounds(bounds,{padding:55,maxZoom:12,pitch:0,bearing:0,duration:900});
+}
+function focusArea(i,fly,point){
+ const d=details[i];if(!map||!d)return;
+ popup?.remove();
+ const {lon,lat,title,label,issue}=d;
+ const wrap=document.createElement('div'),heading=document.createElement('strong'),a=document.createElement('a');
+ heading.textContent=title;a.href=panorama(lon,lat);a.target='_blank';a.rel='noopener';a.textContent='Street View near center ↗';
+ wrap.append(heading,document.createElement('br'),label,document.createElement('br'),issue,document.createElement('br'),a);
+ if(fly)map.flyTo({center:[lon,lat],pitch:55,bearing:-25,zoom:15.6,duration:1300});
+ popup=new maplibregl.Popup({maxWidth:'260px',offset:12,closeOnClick:false}).setLngLat(point||[lon,lat]).setDOMContent(wrap).addTo(map);
+}
+function unavail(){
+ $('tilemsg').textContent='3D map unavailable. Check your connection or use the 2D map.';
+}
+function start(){
+ try{
+ map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/bright',...camera(),maxPitch:72,maxZoom:20,minZoom:8,canvasContextAttributes:{antialias:true},pixelRatio:Math.min(2.5,Math.max(1.5,window.devicePixelRatio||1))});
+ map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
+ map.addControl(new maplibregl.FullscreenControl({container:$('stage')}),'top-right');
+ map.on('error',e=>{if(!ready&&!e.tile)unavail()});
+ map.on('load',()=>{
+ const first=map.getStyle().layers.find(l=>l.type==='symbol'&&l.layout?.['text-field'])?.id;
+ map.addSource('reports',{type:'geojson',data:geo()});
+ map.addLayer({id:'areas',type:'fill',source:'reports',paint:{'fill-color':['get','color'],'fill-opacity':['interpolate',['linear'],['zoom'],11,['get','alpha'],14,0.14,16,0.05]}},first);
+ map.addLayer({id:'edges',type:'line',source:'reports',paint:{'line-color':['get','color'],'line-width':1.5,'line-opacity':0.65}},first);
+ map.addLayer({id:'towers',source:'openmaptiles','source-layer':'building',type:'fill-extrusion',minzoom:13,filter:['!=',['get','hide_3d'],true],paint:{
+ 'fill-extrusion-height':['interpolate',['linear'],['zoom'],13,0,15.5,['coalesce',['get','render_height'],6]],
+ 'fill-extrusion-base':['coalesce',['get','render_min_height'],0],
+ 'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','render_height'],6],0,'#fff9ef',25,'#e1e9f1',100,'#a5c6dc',250,'#689ac3'],
+ 'fill-extrusion-opacity':0.97}},first);
+ const syncPitch=()=>map.setLayoutProperty('towers','visibility',map.getPitch()>5?'visible':'none');syncPitch();map.on('pitchend',syncPitch);
+ ready=true;update();$('tilemsg').textContent='';
+ map.on('click','areas',e=>focusArea(e.features[0].properties.i,false,e.lngLat));
+ map.on('mouseenter','areas',()=>map.getCanvas().style.cursor='pointer');
+ map.on('mouseleave','areas',()=>map.getCanvas().style.cursor='');
+ });
+ map.on('pitch',()=>{$('tilt').textContent=map.getPitch()>10?'2D':'3D'});
+ map.on('moveend',()=>{const c=map.getCenter();$('street').href=panorama(c.lng,c.lat)});
+ setTimeout(()=>{if(!ready)unavail()},18000);
+ }catch(e){unavail()}
+}
+$('tilt').onclick=()=>{
+ if(!map)return;
+ if(map.getPitch()>10)map.easeTo({pitch:0,bearing:0,duration:700});
+ else map.easeTo({pitch:57,bearing:-24,zoom:Math.max(15.6,map.getZoom()),duration:900});
+};
+$('fit').onclick=fit;
+$('town').onclick=()=>{popup?.remove();map?.flyTo({...camera(),duration:1050})};
+let pic=0;
+function photo(){
+ const chicago=cityKey==='chicago';
+ $('picture').src='../images/'+cityKey+(pic?'':'-hero')+'.jpg';
+ $('picture').alt=$('phototitle').textContent=$(cityKey).textContent+' skyline';
+ $('credit').textContent=(chicago?(pic?'Chris Rycroft · CC BY 2.0':'Akshat S. Chaturvedi · CC BY-SA 4.0'):(pic?'Tony Webster · CC BY 2.0':'Carol M. Highsmith · Library of Congress'))+' · City photograph, not an incident image';
+}
+$('photos').onclick=()=>{pic=0;photo();$('gallery').showModal()};
+$('swap').onclick=()=>{pic=1-pic;photo()};
+$('close').onclick=()=>$('gallery').close();
+start();
+const fmt=n=>n.toLocaleString('en-US');
+let current;
+const when=f=>new Date(f.time).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'});
+function setup(data){
+ current=data;
+ const frames=data.frames||[];
+ if(!frames.length)throw Error('Refresh the map with the new areas.py to enable comparisons.');
+ $('filters').hidden=false;
+ const issues=new Set();
+ for(const c of data.cells)for(const f of c.series)Object.keys(f.issues).forEach(k=>issues.add(k));
+ $('issue').replaceChildren(new Option('All issues',''),...[...issues].sort().map(i=>new Option(i,i)));
+ $('from').replaceChildren(new Option('Single capture',''));
+ $('to').replaceChildren();
+ frames.forEach((f,i)=>{
+ const label=when(f)+' · Run '+f.run;
+ $('from').add(new Option(label,i));$('to').add(new Option(label,i))
+ });
+ $('to').value=String(frames.length-1);
+ $('stamp').textContent='Map updated '+new Date(data.generated).toLocaleString();
+ render();
+}
+function render(){
+ const data=current, issue=$('issue').value, end=Number($('to').value);
+ for(const o of $('from').options)o.disabled=o.value!==''&&Number(o.value)>=end;
+ if(Number($('from').value)>=end)$('from').value='';
+ const compare=$('from').value!=='', start=Number($('from').value);
+ clearMap();$('list').replaceChildren();
+ const rows=[];
+ for(const c of data.cells){
+ const at=i=>issue?(Object.hasOwn(c.series[i].issues,issue)?c.series[i].issues[issue]:null):c.series[i].total;
+ const count=at(end),before=compare?at(start):0;
+ if(count==null||before==null)continue;
+ rows.push({...c,count,before,delta:count-before});
+ }
+ rows.sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)||b.count-a.count);
+ const sum=key=>rows.reduce((n,row)=>n+row[key],0);
+ const change=n=>n>0?'+'+fmt(n):fmt(n);
+ $('summary').textContent=rows.length?(compare?fmt(sum('before'))+' → '+fmt(sum('count'))+' requests across '+rows.length+(rows.length===1?' comparable square':' comparable squares'):fmt(sum('count'))+' requests in '+rows.length+(rows.length===1?' visible square':' visible squares'))+' · '+fmt(data.located)+' of '+fmt(data.checked)+' sampled IDs located.':'No squares meet the display minimum. Try All issues or Single capture.';
+ $('fit').disabled=!rows.length;
+ document.querySelector('aside h2').textContent=compare?'Changes by area':'Most reported areas';
+ $('note').textContent=compare?'Counts in the same square at both dates.':'Select a row to zoom to its square.';
+ $('legend').innerHTML=compare?'<span style="--swatch:#185ac3">More</span><span style="--swatch:#aa4b18">Fewer</span><span style="--swatch:#607384">Unchanged</span>':'<span style="--swatch:#124cbe">Darker squares show more requests at city zoom</span>';
+ const peak=Math.max(1,...rows.map(r=>Math.abs(r.delta)));
+ for(const row of rows){
+ const {lat,lon,count,delta,before}=row;
+ const color=!compare||delta>0?'#124cbe':delta<0?'#aa4b18':'#607384';
+ const center=lat.toFixed(2)+'° N, '+Math.abs(lon).toFixed(2)+'° W';
+ const title=row.label||center;
+ const label=compare?fmt(before)+' → '+fmt(count)+' ('+change(delta)+')':fmt(count)+' requests';
+ const i=details.length;details.push({lat,lon,title,label,issue:issue||'All issues'});
+ features.push({type:'Feature',properties:{i,color,alpha:.3+.55*Math.sqrt(Math.abs(delta)/peak)},geometry:{type:'Polygon',coordinates:[[[lon-.01,lat-.01],[lon+.01,lat-.01],[lon+.01,lat+.01],[lon-.01,lat+.01],[lon-.01,lat-.01]]]}});
+ const b=document.createElement('button'),name=document.createElement('span'),detail=document.createElement('small'),num=document.createElement('b');
+ name.textContent=title;detail.textContent=compare?fmt(before)+' → '+fmt(count):center;
+ if(compare||row.label)name.append(detail);
+ num.textContent=compare?change(delta):fmt(count);num.style.color=color;b.append(name,num);
+ b.onclick=()=>{focusArea(i,true);if(innerWidth<=850)$('map').scrollIntoView({block:'center'})};
+ $('list').append(b);
+ }
+ update();
+}
+for(const id of ['issue','from','to'])$(id).onchange=render;
+async function select(city){
+ $('filters').hidden=true;$('legend').replaceChildren();
+ const seq=++epoch;
+ clearMap();cityKey=city;$('street').href=panorama(...centers[city]);map?.jumpTo(camera());
+ for(const c of Object.keys(centers))$(c).setAttribute('aria-pressed',String(c===city));
+ $('title').textContent=$(city).textContent+' requests by area';$('list').replaceChildren();$('summary').textContent='Loading areas…';$('note').textContent='';$('stamp').textContent='';$('fit').disabled=true;
+ try{
+ const res=await fetch(city+'.json',{cache:'no-store'});
+ if(!res.ok)throw Error(res.status===404?'No map saved for this city. Run the area collector after saving requests.':'Could not read the map.');
+ const data=await res.json();if(seq!==epoch)return;
+ setup(data);
+ }catch(e){if(seq===epoch)$('summary').textContent=e.message}
+}
+for(const c of Object.keys(centers))$(c).onclick=()=>select(c);
+select('dallas');
+</script></body></html>

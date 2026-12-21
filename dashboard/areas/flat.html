@@ -1,0 +1,101 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Area map · CivicReplay</title><link rel="stylesheet" href="leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f8fb;font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#14233b}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}header{background:white;border-bottom:1px solid #dfe4ed;padding:15px 4vw}a{color:#194db5;text-decoration:none;font-weight:600}button{font:inherit;cursor:pointer;border:0;color:inherit;background:none;padding:10px 16px;border-radius:12px;font-weight:600}button:hover{background:#eaf2ff}nav{background:#edf1f6;border-radius:15px;padding:4px;gap:0}button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #11345c24;color:#174cae}main{max-width:1450px;margin:auto;padding:22px 4vw}h1{font-size:32px;letter-spacing:-1px;margin:0}p{color:#50617a;margin:5px 0 16px}section{display:grid;grid-template-columns:1fr 320px;background:white;border-radius:20px;overflow:hidden;border:1px solid #d9e0ea}#map{height:clamp(470px,68vh,810px);background:#d9e4ee}aside{padding:20px;min-width:0}h2{font-size:20px;margin:0 0 6px}small{color:#53647b;display:block;font-size:14px}#list{overflow:auto;max-height:36vh}#list button{width:100%;display:flex;justify-content:space-between;border-bottom:1px solid #e6ebf0;padding:13px 8px;font-size:15px}#list b{color:#184695}#fit{color:#174cae;padding:8px}#stamp{margin-top:14px;font-size:14px}.leaflet-tooltip.cell{border:none;background:transparent;color:white;font:700 14px system-ui;box-shadow:none;text-shadow:0 1px 4px #00295b;pointer-events:none}.leaflet-popup-content{font:15px/1.5 system-ui}.leaflet-control-attribution a{font-weight:400}#tilemsg{color:#914013}
+@media(max-width:850px){section{display:block}main{padding:15px 12px}#map{height:46dvh;min-height:300px}header{padding:10px 12px}button{font-size:14px;padding:10px}h1{font-size:26px}header a{font-size:14px}aside{padding:14px}#list{max-height:230px}.line{flex-wrap:wrap}}
+
+.filters{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:14px;padding:14px 0}.filters[hidden]{display:none}label{font-size:14px;font-weight:600;min-width:0}select{margin-top:5px;display:block;width:100%;font:inherit;font-weight:400;color:inherit;border:1px solid #ccd5e2;background:white;padding:12px;border-radius:12px}#list button{text-align:left;align-items:center;gap:12px}#list b{white-space:nowrap}#list small{font-weight:400;font-size:13px}#legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:12px}#legend span:before{content:'';display:inline-block;background:var(--swatch);width:11px;height:11px;border-radius:3px;margin-right:6px}#list{max-height:39vh}#stamp{font-size:13px}
+@media(max-width:850px){.filters{grid-template-columns:1fr 1fr;gap:8px}.filters label:first-child{grid-column:1/-1}select{font-size:14px;padding:10px 4px}#list{max-height:270px}}
+</style></head><body>
+<header><a href="./">← 3D view</a><nav aria-label="City"><button id="dallas">Dallas</button><button id="chicago">Chicago</button></nav></header>
+<main><div class="line"><h1 id="title">311 requests by area</h1><button id="fit">Show all areas</button></div>
+<div class="filters" id="filters" hidden><label>Issue type<select id="issue"></select></label><label>Compare from<select id="from"></select></label><label>View as of<select id="to"></select></label></div>
+<p id="summary" role="status">Reading saved map…</p><small id="tilemsg"></small>
+<div id="legend"></div><section><div id="map" aria-label="Interactive map of approximate request areas"></div><aside><h2>Most reported areas</h2><p id="note">Choose an area to zoom in.</p><div id="list"></div><small id="stamp"></small></aside></section>
+<p style="font-size:14px;margin-top:14px">Locations come from city records. Some call types share a reporting location. Each square covers roughly 2 km per side. Only counts of at least three are displayed. Comparisons include squares meeting this minimum in both captures. The sample uses up to 2,000 recently stored IDs and their current mapped locations. Changes reflect what CivicReplay observed, including older requests first captured later. They do not measure new incidents or resolution rates.</p><p style="font-size:14px">Names refer to the square center only. Sources include <a href="https://services2.arcgis.com/rwnOSbfKSwyTBcwN/arcgis/rest/services/NeighborhoodAssociations/FeatureServer/0">Dallas neighborhood associations</a> and <a href="https://data.cityofchicago.org/Facilities-Geographic-Boundaries/Boundaries-Community-Areas/igwz-8jzy">Chicago community areas</a>. Unmatched centers show coordinates.</p>
+</main><script src="leaflet.js"></script><script>
+const $=id=>document.getElementById(id),centers={dallas:[32.78,-96.8],chicago:[41.88,-87.64]};
+const map=L.map('map',{maxZoom:16,minZoom:8,scrollWheelZoom:false}).setView(centers.dallas,10);
+const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
+tiles.on('tileerror',()=>{$('tilemsg').textContent='Some street tiles could not load. Check your connection. Area counts are still available.'});
+const group=L.featureGroup().addTo(map);let epoch=0;
+function fit(){if(group.getLayers().length)map.fitBounds(group.getBounds(),{paddingTopLeft:[49,56],paddingBottomRight:[20,28],maxZoom:12})}
+$('fit').onclick=fit;
+const fmt=n=>n.toLocaleString('en-US');
+let current;
+const when=f=>new Date(f.time).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'});
+function setup(data){
+ current=data;
+ const frames=data.frames||[];
+ if(!frames.length)throw Error('Refresh the map with the new areas.py to enable comparisons.');
+ $('filters').hidden=false;
+ const issues=new Set();
+ for(const c of data.cells)for(const f of c.series)Object.keys(f.issues).forEach(k=>issues.add(k));
+ $('issue').replaceChildren(new Option('All issues',''),...[...issues].sort().map(i=>new Option(i,i)));
+ $('from').replaceChildren(new Option('Single capture',''));
+ $('to').replaceChildren();
+ frames.forEach((f,i)=>{
+ const label=when(f)+' · Run '+f.run;
+ $('from').add(new Option(label,i));$('to').add(new Option(label,i))
+ });
+ $('to').value=String(frames.length-1);
+ $('stamp').textContent='Map updated '+new Date(data.generated).toLocaleString();
+ render();
+}
+function render(){
+ const data=current, issue=$('issue').value, end=Number($('to').value);
+ for(const o of $('from').options)o.disabled=o.value!==''&&Number(o.value)>=end;
+ if(Number($('from').value)>=end)$('from').value='';
+ const compare=$('from').value!=='', start=Number($('from').value);
+ group.clearLayers();map.closePopup();$('list').replaceChildren();
+ const rows=[];
+ for(const c of data.cells){
+ const at=i=>issue?(Object.hasOwn(c.series[i].issues,issue)?c.series[i].issues[issue]:null):c.series[i].total;
+ const count=at(end),before=compare?at(start):0;
+ if(count==null||before==null)continue;
+ rows.push({...c,count,before,delta:count-before});
+ }
+ rows.sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)||b.count-a.count);
+ const sum=key=>rows.reduce((n,row)=>n+row[key],0);
+ const change=n=>n>0?'+'+fmt(n):fmt(n);
+ $('summary').textContent=rows.length?(compare?fmt(sum('before'))+' → '+fmt(sum('count'))+' requests across '+rows.length+(rows.length===1?' comparable square':' comparable squares'):fmt(sum('count'))+' requests in '+rows.length+(rows.length===1?' visible square':' visible squares'))+' · '+fmt(data.located)+' of '+fmt(data.checked)+' sampled IDs located.':'No squares meet the display minimum. Try All issues or Single capture.';
+ $('fit').disabled=!rows.length;
+ document.querySelector('aside h2').textContent=compare?'Changes by area':'Most reported areas';
+ $('note').textContent=compare?'Counts in the same square at both dates.':'Select a row to zoom to its square.';
+ $('legend').innerHTML=compare?'<span style="--swatch:#185ac3">More</span><span style="--swatch:#aa4b18">Fewer</span><span style="--swatch:#607384">Unchanged</span>':'<span style="--swatch:#124cbe">Darker squares have more requests</span>';
+ const peak=Math.max(1,...rows.map(r=>Math.abs(r.delta)));
+ for(const row of rows){
+ const {lat,lon,count,delta,before}=row;
+ const color=!compare||delta>0?'#124cbe':delta<0?'#aa4b18':'#607384';
+ const layer=L.rectangle([[lat-.01,lon-.01],[lat+.01,lon+.01]],{color:'#fff',weight:1.2,fillColor:color,fillOpacity:.31+.55*Math.sqrt(Math.abs(delta)/peak)}).addTo(group);
+ const center=lat.toFixed(2)+'° N, '+Math.abs(lon).toFixed(2)+'° W';
+ const title=row.label||center;
+ const label=compare?fmt(before)+' → '+fmt(count)+' ('+change(delta)+')':fmt(count)+' requests';
+ const popup=document.createElement('div'),heading=document.createElement('strong');
+ heading.textContent=title;popup.append(heading,document.createElement('br'),label,document.createElement('br'),issue||'All issues');
+ layer.bindPopup(popup);layer.bindTooltip(label,{sticky:true});
+ const b=document.createElement('button'),name=document.createElement('span'),detail=document.createElement('small'),num=document.createElement('b');
+ name.textContent=title;detail.textContent=compare?fmt(before)+' → '+fmt(count):center;
+ if(compare||row.label)name.append(detail);
+ num.textContent=compare?change(delta):fmt(count);num.style.color=color;b.append(name,num);
+ b.onclick=()=>{map.setView([lat,lon],13,{animate:false});layer.openPopup([lat,lon]);if(innerWidth<=850)$('map').scrollIntoView({block:'center'})};
+ $('list').append(b);
+ }
+ fit();
+}
+for(const id of ['issue','from','to'])$(id).onchange=render;
+async function select(city){
+ $('filters').hidden=true;$('legend').replaceChildren();
+ const seq=++epoch;
+ group.clearLayers();map.closePopup();map.setView(centers[city],10,{animate:false});
+ for(const c of Object.keys(centers))$(c).setAttribute('aria-pressed',String(c===city));
+ $('title').textContent=$(city).textContent+' requests by area';$('list').replaceChildren();$('summary').textContent='Loading areas…';$('note').textContent='';$('stamp').textContent='';$('fit').disabled=true;
+ try{
+ const res=await fetch(city+'.json',{cache:'no-store'});
+ if(!res.ok)throw Error(res.status===404?'No map saved for this city. Run the area collector after saving requests.':'Could not read the map.');
+ const data=await res.json();if(seq!==epoch)return;
+ setup(data);
+ }catch(e){if(seq===epoch)$('summary').textContent=e.message}
+}
+for(const c of Object.keys(centers))$(c).onclick=()=>select(c);
+select('dallas');
+</script></body></html>

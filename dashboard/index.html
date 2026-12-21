@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>CivicReplay · Civic intelligence</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="#overview">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>CivicReplay<small>CITY OBSERVATORY</small></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#overview" data-view="overview" class="nav-link active">Overview</a>
+        <a href="#requests" data-view="requests" class="nav-link">Requests</a>
+        <a href="#changes" data-view="changes" class="nav-link">Changes</a>
+        <a href="#runs" data-view="runs" class="nav-link">Collection history</a>
+      <a class="nav-link" href="areas/">Area map</a></nav>
+      <div class="top-actions">
+        <div class="connection"><span id="connection-dot" class="dot"></span><span id="connection-label">Connecting to API</span></div>
+        <a href="/docs" target="_blank" rel="noopener" class="docs-link">API ↗</a>
+        <button type="button" class="button outline refresh" id="refresh-button" title="Reload saved observations">↻ <span>Refresh</span></button>
+      </div>
+    </header>
+
+    <main>
+      <div class="workspace">
+        <div class="breadcrumb-row"><span>CivicReplay</span><span>/</span><strong id="breadcrumb-view">Overview</strong></div>
+        <div class="hero-layout">
+          <section class="hero">
+            <img id="hero-photo" class="hero-photo" src="images/dallas-hero.jpg" alt="Dallas skyline at dusk from Reunion Tower" fetchpriority="high">
+            <div class="hero-shade"></div>
+            <div class="hero-content">
+              <div class="location-label"><span class="location-dot"></span><span id="city-label">DALLAS · TEXAS</span></div>
+              <h1 id="page-title">Dallas in focus.</h1>
+              <p id="page-subtitle">Explore the recorded history of Dallas 311 service requests.</p>
+              <div class="hero-meta">
+                <div><span class="mini-label">LAST COLLECTED (UTC)</span><strong id="last-collected">—</strong></div>
+                <a id="source-link" href="https://www.dallasopendata.com/resource/4n3h-rfqm.json" target="_blank" rel="noopener">Official data ↗</a>
+              </div>
+            </div>
+            <a id="hero-credit" class="hero-credit" href="https://commons.wikimedia.org/wiki/File:Downtown_Dallas_at_dusk.jpg" target="_blank" rel="noopener">Photo: Carol M. Highsmith / Library of Congress</a>
+          </section>
+          <section class="city-picker" aria-labelledby="cities-heading">
+            <div class="picker-heading"><h2 id="cities-heading">Explore cities</h2><span>2 sources</span></div>
+            <div class="city-cards" role="group" aria-label="Select city">
+              <button type="button" class="city-card" data-city="dallas" aria-pressed="true" aria-label="Select Dallas">
+                <img src="images/dallas.jpg" alt="" loading="eager">
+                <span class="city-card-shade"></span>
+                <span class="city-card-text"><strong>Dallas</strong><small id="city-count-dallas">Loading observations…</small></span>
+                <span class="city-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button type="button" class="city-card" data-city="chicago" aria-pressed="false" aria-label="Select Chicago">
+                <img src="images/chicago.jpg" alt="" loading="eager">
+                <span class="city-card-shade"></span>
+                <span class="city-card-text"><strong>Chicago</strong><small id="city-count-chicago">Loading observations…</small></span>
+                <span class="city-arrow" aria-hidden="true">↗</span>
+              </button>
+            </div>
+          </section>
+        </div>
+        <div id="notification" class="notification" role="status" hidden></div>
+        <div id="page-loading" class="loading" role="status">Loading observations…</div>
+
+        <section id="overview-view" class="view" aria-label="Overview" hidden>
+          <div class="section-intro"><div><h2>Snapshot overview</h2><p>Observed records, not the entire city backlog.</p></div><a href="#requests" class="button outline view-all">Explore requests →</a></div>
+          <div class="metric-grid">
+            <article class="metric"><div class="metric-title">Observed requests<span class="metric-symbol">◎</span></div><strong id="m-requests">—</strong><p>Distinct request IDs</p></article>
+            <article class="metric"><div class="metric-title">Stored versions<span class="metric-symbol">▤</span></div><strong id="m-versions">—</strong><p>New and changed records</p></article>
+            <article class="metric"><div class="metric-title">Capture runs<span class="metric-symbol">◷</span></div><strong id="m-runs">—</strong><p>Completed observations</p></article>
+            <article class="metric accent"><div class="metric-title">Latest update events<span class="metric-symbol">↗</span></div><strong id="m-changes">—</strong><p id="m-change-note">Between latest two runs</p></article>
+          </div>
+          <div class="overview-grid">
+            <article class="panel">
+              <div class="panel-header"><div><h2>Status mix</h2><p>Latest observed state, by native status</p></div><span class="unit-label">REQUESTS</span></div>
+              <div id="status-chart" class="status-visual"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-header"><div><h2>Collection activity</h2><p>Accepted records by recent capture run</p></div><a href="#runs" class="text-link">View runs →</a></div>
+              <div id="run-chart" class="run-chart"></div>
+              <p class="chart-note">Counts per capture can include unchanged records.</p>
+            </article>
+          </div>
+          <div class="overview-grid secondary-grid">
+            <article class="panel">
+              <div class="panel-header"><div><h2>Latest comparison</h2><p>What changed since the previous observation</p></div><a href="#changes" class="text-link">Analyze →</a></div>
+              <div id="latest-comparison"></div>
+            </article>
+            <article class="panel provenance">
+              <div class="panel-header"><div><h2>Source &amp; coverage</h2><p>Know what the data represents</p></div></div>
+              <dl id="source-details" class="detail-list"></dl>
+              <div class="coverage-note">This is an observed sample, not the full citywide backlog. Missing rows do not imply deletion. City statuses and timestamps may differ.</div>
+            </article>
+          </div>
+        </section>
+
+        <section id="requests-view" class="view" hidden aria-label="Request explorer">
+          <article class="panel explorer">
+            <div class="panel-header"><div><h2>Observed requests</h2><p>Search request IDs, service types and departments; inspect individual history.</p></div></div>
+            <form id="request-filters" class="filters">
+              <label class="search-field">Search<input id="request-search" maxlength="128" placeholder="Request ID, issue or department"></label>
+              <label>Native status<input id="status-filter" list="native-statuses" maxlength="128" placeholder="Any status"><datalist id="native-statuses"></datalist></label>
+              <label>Snapshot<select id="snapshot-select"><option value="">Latest observed</option></select></label>
+              <button class="button primary" type="submit">Apply filters</button>
+              <button class="button outline" id="clear-filters" type="button">Clear</button>
+            </form>
+            <div id="request-summary" class="results-summary" aria-live="polite"></div>
+            <div class="table-scroll">
+              <table><thead><tr><th>Request ID</th><th>Service type</th><th>Department</th><th>Status</th><th>Last changed / first seen (UTC)</th><th></th></tr></thead><tbody id="request-rows"></tbody></table>
+            </div>
+            <div class="pagination"><button class="button outline" id="previous-page" disabled>← Previous</button><span id="page-number">Page 1</span><button class="button outline" id="next-page" disabled>Next →</button></div>
+          </article>
+        </section>
+
+        <section id="changes-view" class="view" hidden aria-label="Change intelligence">
+          <article class="panel comparison-panel">
+            <div class="panel-header"><div><h2>Compare observations</h2><p>Compare two capture runs for this city, not two different cities.</p></div></div>
+            <form class="filters comparison-filters" id="comparison-form">
+              <label>Starting capture<select id="from-run" required></select></label>
+              <span class="compare-arrow" aria-hidden="true">→</span>
+              <label>Ending capture<select id="to-run" required></select></label>
+              <button class="button primary" id="compare-button" type="submit">Compare runs</button>
+            </form>
+            <div id="comparison-result" aria-live="polite"></div>
+          </article>
+        </section>
+
+        <section id="runs-view" class="view" hidden aria-label="Collection history">
+          <article class="panel">
+            <div class="panel-header"><div><h2>Collection history</h2><p>Every stored capture has an independent run ID and UTC observation time.</p></div></div>
+            <div class="table-scroll"><table><thead><tr><th>Capture ID</th><th>Observed at (UTC)</th><th>Fetched</th><th>Accepted</th><th>Rejected</th></tr></thead><tbody id="run-rows"></tbody></table></div>
+            <div class="pagination"><span id="run-count"></span><button class="button outline" id="load-runs" hidden>Load older runs</button></div>
+          </article>
+        </section>
+        <footer class="workspace-footer"><div><strong>CivicReplay</strong><span>Independent project · Not affiliated with city governments</span><a href="/openapi.json" target="_blank" rel="noopener">OpenAPI contract ↗</a></div><div class="photo-credits">City photographs: <a href="https://commons.wikimedia.org/wiki/File:Dallas_Texas_Skyline.jpg" target="_blank" rel="noopener">Tony Webster</a> · <a href="https://commons.wikimedia.org/wiki/File:Chicago_in_2022_Chicago_skyline_from_the_North_Avenue_Beach_Pier_(52055444431).jpg" target="_blank" rel="noopener">Chris Rycroft</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a><br>Feature images: <a href="https://commons.wikimedia.org/wiki/File:Downtown_Dallas_at_dusk.jpg" target="_blank" rel="noopener">Carol M. Highsmith / LOC</a> · <a href="https://commons.wikimedia.org/wiki/File:Chicago_skyline_from_Adler_2.jpg" target="_blank" rel="noopener">Akshat S. Chaturvedi</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>)</div></footer>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="history-dialog" aria-labelledby="history-title">
+    <div class="dialog-header"><div><span class="mini-label">REQUEST HISTORY</span><h2 id="history-title">Request details</h2><p id="history-subtitle"></p></div><button id="close-history" class="close-button" aria-label="Close request history">×</button></div>
+    <div id="history-content" aria-live="polite"></div>
+    <div class="dialog-footer"><button id="more-history" class="button outline" hidden>Load more versions</button><button id="close-history-footer" class="button primary">Done</button></div>
+  </dialog>
+</body>
+</html>

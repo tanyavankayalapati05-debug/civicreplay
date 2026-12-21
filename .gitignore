@@ -3,3 +3,7 @@ __pycache__/
 .venv/
 data/
 .env
+
+/dashboard/areas/*.json
+/City3D/
+/AreaReplay/
