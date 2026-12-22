@@ -1,0 +1,7 @@
+# CivicReplay Insights
+
+Restart dashboard:app, then visit /dashboard/insights.html or GET /api/v1/cities/dallas/insights (also chicago). This dashboard route reads SQLite in read-only mode plus data/auto-sync.jsonl on demand. Refresh to recompute. There are no push notifications. Missing logs, capture and map failures and logs older than eight hours have separate messages. A stale log alone does not identify a city outage.
+
+The latest logged run is screened against at least seven earlier comparable runs in 28 days, within one UTC hour of its time of day. Consecutive logged database IDs must be 5–7 hours apart with 4–8 hours of progress in the source watermark. The initial sample, retries in rapid succession, and long gaps are excluded from scoring. A flat source timestamp can prevent scoring even if local collection succeeds.
+
+Changes exceeding max(10, 25% of absolute median, 3.5 × 1.4826 × median absolute deviation) are flagged upward for first observations and updates, in either direction for net open changes. Recognized open statuses are Open, New and In Progress. Closed, Completed and both spellings of Canceled are treated as non-open. Parenthetical qualifiers are ignored. Unknown transitions suppress that measure. A new open record contributes +1. Previously seen records carry forward. These heuristics do not measure true incident rates or total municipal backlogs. They do not correct for day of week or all source delays. The read model scans version history per request and is for a local portfolio-scale deployment.

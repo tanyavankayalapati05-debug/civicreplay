@@ -1,0 +1,155 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Insights · CivicReplay</title>
+<style>
+@font-face{font-family:DM;src:url(cinema/DMSans_400Regular.ttf)}@font-face{font-family:DM;src:url(cinema/DMSans_700Bold.ttf);font-weight:700}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 DM,system-ui,sans-serif;background:#f6f9fa;color:#18374a;--teal:#007666;--edge:#dfe9ed}main,.wrap{width:min(1180px,92%);margin:auto}header{background:white;border-bottom:1px solid var(--edge)}.wrap,.line,nav,.label{display:flex;align-items:center;gap:12px}.wrap,.line{justify-content:space-between}.wrap{height:72px}.logo{font-size:22px;letter-spacing:-1px}button,a{font:inherit;font-weight:700;color:inherit;display:inline-flex;align-items:center;gap:8px;text-decoration:none;border:0;background:none;cursor:pointer}button{padding:8px 13px;border-radius:10px}button:hover,a:hover{color:var(--teal);background:#f1f9f8}nav{height:100%;margin-right:auto;margin-left:30px;gap:26px;font-size:14px;color:#526b7c}nav a{height:100%}.active{color:var(--teal);border-bottom:3px solid}.switch{display:flex;padding:4px;background:#edf3f5;border-radius:12px;font-size:14px;gap:3px}.switch button{padding:7px 16px;color:#526b7c}.switch [aria-pressed=true]{background:white;color:#006c5c;box-shadow:0 2px 4px #132d4919}
+h1,h2,p{margin:0}h1{font-size:clamp(28px,3vw,39px);line-height:1.2;letter-spacing:-1.5px}h2{font-size:21px;letter-spacing:-.7px}small,p{color:#526b7c}small{font-size:13px}.heading{margin:26px 0 18px}.heading p,section p{margin-top:5px;font-size:14px}#refresh{background:white;border:1px solid var(--edge);font-size:14px}.hero{background:linear-gradient(112deg,#e1f8ee,#e6f8f8 56%,#c5edff);border:1px solid #cde9e6;border-radius:22px;overflow:hidden;position:relative;isolation:isolate}.copy{padding:26px 32px;width:54%}.copy h2{color:#114940;font-size:clamp(25px,2.5vw,34px);letter-spacing:-1.2px;line-height:1.2;margin:12px 0 8px}.copy p{max-width:485px;color:#305b5c}#tag,#how{color:#006b5d;font-size:14px;font-weight:700;display:flex;gap:8px;align-items:center}#how{margin-top:15px;padding:0}#art{position:absolute;right:0;bottom:0;width:51%;z-index:-1}svg{display:block}.train{animation:ride 24s linear infinite}@keyframes ride{from{transform:translateX(-190px)}to{transform:translateX(640px)}}@media(prefers-reduced-motion:reduce){.train{animation:none;transform:translateX(280px)}}
+#cards,.lower{display:grid;gap:16px;margin-top:18px}#cards{grid-template-columns:repeat(3,1fr)}.lower{grid-template-columns:1.9fr 1fr;margin-bottom:25px}section,article,dialog{min-width:0;background:white;border-radius:19px;border:1px solid var(--edge);padding:22px;color:inherit}article b{font-size:37px;letter-spacing:-1.4px;display:block;margin-top:8px}.label{font-weight:700;gap:10px}.tile{width:36px;height:36px;display:grid;place-items:center;border-radius:12px}.info{padding:4px;color:#688096}.flag,#warn p{color:#893e0a;background:#fff3da;border-radius:10px;padding:8px}#warn p{margin-bottom:10px}.lower .switch button{padding:6px 11px;font-size:13px}#plot{display:flex;gap:3px;margin:16px 0 10px;background:repeating-linear-gradient(0deg,transparent,transparent 37px,#e8eef1 37px,#e8eef1 38px) 0 -26px;min-height:164px}.bar{flex:1;min-width:0;flex-direction:column;justify-content:end;font-size:12px;padding:4px 0;gap:6px;color:#536d7c}.bar i{background:#9ddfd5;width:60%;max-width:60px;border-radius:7px 7px 2px 2px}.bar[aria-pressed=true] i{background:#079984}.bar[aria-pressed=true]{color:var(--teal)}.bar:hover i{background:#2bb8a7}#readout,.check{border-top:1px solid var(--edge);padding-top:14px}#readout{font-size:14px;color:#506577}#readout b{color:#163b52}.check{display:flex;align-items:center;gap:12px;padding:16px 0}.check:first-child{border:0}.check:last-child{padding-bottom:0}.check svg{color:var(--teal)}.check div{flex:1}.check small{display:block;margin-top:3px}.track{display:flex;gap:4px;margin-top:8px}.track i{flex:1;height:6px;border-radius:8px;background:#e6edef}.track i.done{background:#079984}.note{margin-bottom:28px;font-size:13px}dialog{max-width:min(92%,480px)}dialog p{margin-top:12px}dialog::backdrop{background:#15364c55;backdrop-filter:blur(3px)}[hidden]{display:none!important}
+@media(max-width:950px){.lower{grid-template-columns:1fr}article{padding:15px}.label{font-size:14px}.copy{width:60%;padding:22px}#art{width:45%}nav{margin-left:5px;gap:12px}}
+@media(max-width:740px){nav,#refresh span{display:none}.wrap{height:62px}.logo{font-size:18px;gap:5px}.logo svg{width:28px}.switch button{padding:7px 10px}.heading{align-items:start;margin:18px 0 14px}.heading p{font-size:13px}#refresh{padding:8px}.copy{width:100%;padding:20px 18px 0}.copy p{font-size:14px}#art{position:relative;margin:-5px 0 0 auto;width:min(100%,430px)}#cards{grid-template-columns:1fr;gap:9px;margin-top:12px}article{display:grid;grid-template-columns:1fr auto;gap:4px;align-items:center}article b{grid-column:2;grid-row:1/3;font-size:27px;margin:0}article small{grid-column:1;font-size:12px}.tile{width:28px;height:28px}.label{gap:6px}.info{padding:2px}.lower{margin:12px 0;gap:12px}section{padding:16px}.lower .line{flex-direction:column;align-items:start;gap:8px}.bar{font-size:10px}.bar i{width:70%}#plot{gap:1px}}
+body{--teal:#2152cd;--edge:#dee6f6;--ink:#17388d;--tint:#e5efff;--pastel:#abcbff;--accent:#265bde;--hot:#ffad4d;background:#f5f8ff;color:#182e55}
+body[data-city=chicago]{--ink:#263987;--tint:#eaeaff;--pastel:#b4bcff;--accent:#414fe0;--hot:#f05779;--teal:#4146c4;background:#f6f7ff}
+.logo svg rect,.track i.done,.bar[aria-pressed=true] i{fill:var(--accent);background:var(--accent)}
+.switch [aria-pressed=true],.check svg,#tag,#how{color:var(--teal)}
+.switch [aria-pressed=true]{box-shadow:inset 0 -2px var(--accent),0 2px 5px #19357a15}
+.switch,button:hover,a:hover{background:var(--tint)}
+.bar i{background:var(--pastel)}.bar:hover i{background:var(--accent)}
+.hero{background:var(--tint);border-color:#d8e4ff;min-height:285px;display:flex;align-items:center}
+.copy{width:40%;padding:28px;position:relative;z-index:1;pointer-events:none}.copy button{pointer-events:auto}.copy h2{color:var(--ink)}.copy p{color:#36537a}
+#tag:before{content:'';background:var(--hot);width:8px;height:8px;border-radius:50%}#tag svg{display:none}
+#stage{position:absolute;inset:0 0 0 37%;background:var(--tint);isolation:isolate}
+#stage:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--tint),transparent 25%)}
+#art{position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:0}
+#art canvas,#art svg{width:100%;height:100%;display:block}
+#controls{position:absolute;bottom:12px;right:14px;z-index:4;padding:3px;border-radius:13px;background:#fffffff5;color:var(--ink);box-shadow:0 3px 12px #15285030}
+#controls button{font-size:13px;padding:6px 10px}#controls button+button{border-left:1px solid #d5def8}
+#stage:fullscreen,#stage.big{position:fixed;inset:0;width:100vw;height:100dvh;z-index:100}
+#stage:fullscreen:after,#stage.big:after{display:none}
+.hero:has(.big){isolation:auto;overflow:visible}
+article:first-child .tile{background:#e1edff!important;color:var(--accent)!important}
+article:nth-child(2) .tile{background:#eeeaff!important;color:#634bcb!important}
+body[data-city=chicago] article:last-child .tile{background:#ffe7ee!important;color:#b43362!important}
+@media(max-width:980px){.copy{width:42%;padding:20px}#stage{left:40%}}
+@media(max-width:740px){.hero{display:block}.copy{width:100%;padding:18px 18px 0}#stage{position:relative;inset:auto;aspect-ratio:1.85}#stage:after{background:linear-gradient(var(--tint),transparent 17%)}#controls{right:6px;bottom:6px}#controls button{font-size:12px;padding:4px 7px}}
+</style>
+<header><div class="wrap"><a href="./" class="logo"><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#008978"/><path d="M8 25V16M15 25V9M22 25V14M28 25V19" stroke="white" stroke-width="3.5" stroke-linecap="round"/></svg>CivicReplay</a>
+<nav><a href="./">Overview</a><a href="areas/">Area map</a><a class="active" href="insights.html">Insights</a></nav><div class="switch"><button id="dallas">Dallas</button><button id="chicago">Chicago</button></div></div></header>
+<main><div class="line heading"><div><h1 id="title">City insights</h1><p id="time"></p></div><button id="refresh" aria-label="Refresh insights"><span>Refresh</span></button></div><div id="warn" role="alert"></div>
+<div class="hero"><div class="copy"><div id="tag"></div><h2 id="headline" aria-live="polite"></h2><p id="text"></p><button id="how">How it works →</button></div><div id="stage"><div id="art" aria-hidden="true"></div><div id="controls" hidden><button id="motion">Pause</button><button id="full">Full screen</button></div></div></div>
+<div id="cards"></div><div class="lower"><section><div class="line"><h2>Capture history</h2><div class="switch"><button id="first">First seen</button><button id="updates">Updated</button></div></div><p id="caption"></p><div id="plot"></div><div id="readout" aria-live="polite"></div></section><section><h2>Collection health</h2><div id="health"></div></section></div>
+<p class="note">Counts cover requests CivicReplay has observed. A request can appear here for the first time days after someone reported it.</p></main>
+<dialog id="explain"><div class="line"><h2 id="subject"></h2><button id="dismiss" aria-label="Close">✕</button></div><div id="explanation"></div></dialog>
+<script>
+const $=id=>document.getElementById(id), fmt=n=>n==null?'—':n.toLocaleString('en-US');
+const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+function skyline(d){
+ const block=(x,h,w,c)=>`<g transform="translate(${x} ${190-h})"><rect width="${w}" height="${h}" fill="${c}"/><rect width="${w*.73}" height="${h}" fill="url(#windows)"/><rect x="${w*.73}" width="${w*.27}" height="${h}" fill="#064e85" opacity=".24"/></g>`;
+ return `<svg viewBox="0 0 600 222"><defs><clipPath id="track"><rect x="100" width="500" height="190"/></clipPath><pattern id="windows" width="7" height="8" patternUnits="userSpaceOnUse"><rect x="2" y="2" width="3" height="5" fill="white" opacity=".63"/></pattern><pattern id="globe" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.6" fill="white"/></pattern></defs>
+<circle cx="409" cy="74" r="48" fill="#ffce62"/><circle cx="409" cy="74" r="53" fill="none" stroke="#fff1ae" stroke-width="2"/>
+<path fill="white" d="M91 90q0-11 18-10 8-27 34-9 13-6 22 10 17-3 20 9Z M487 49q2-9 16-9 11-28 33-9 13-3 18 7 20-3 23 11Z M281 46q5-9 13-7 10-17 22 0 12-2 12 7Z"/>
+<path d="M176 47q7-1 11 5 4-7 12-7m-44 14q5-1 8 4 3-6 9-6m32-24q5-1 8 4 3-6 9-6" fill="none" stroke="#398798" stroke-width="2" stroke-linecap="round"/>
+${rep(24,i=>`<rect x="${95+i*22}" y="${168-(32+i*43%56)*Math.min(i/6,1)}" width="29" height="112" fill="${i%2?'#a7dbe2':'#b5e2e5'}"/>`)}
+${rep(11,i=>block(150+i*43,34+(i*37%56),35,i%2?'#72b9c7':'#8cc8d3'))}
+${d?block(337,144,39,'#479ebb')+block(344,153,25,'#479ebb')+
+'<path d="M337 176V46h7v-9h25v9h7v130" fill="none" stroke="#99ffe1" stroke-width="2"/>'+
+block(432,112,44,'#3695a8')+'<path d="M432 78l44-33v33" fill="#439fb1"/><path d="M440 73l36-28v7z" fill="#f2fffc"/>'+
+block(374,97,32,'#f18c70')+
+'<path d="M253 178l4-91h6l5 91" fill="#417491"/><path d="M258 98v80" stroke="#fff" stroke-width="2"/><rect x="248" y="91" width="25" height="9" fill="#256783"/><circle cx="260" cy="78" r="19" fill="#427998" stroke="white" stroke-width="2"/><circle cx="260" cy="78" r="18" fill="url(#globe)"/>' :
+block(299,126,54,'#32698b')+block(307,148,41,'#32698b')+block(316,162,24,'#32698b')+
+'<path d="M320 29V6m15 23V6" stroke="#225476" stroke-width="2"/><path d="M447 170l6-110h27l7 110" fill="#346580"/><path d="M454 60V33m25 27V33M454 61l27 30h-29l31 30h-33l34 31m-5-91l-27 30h29l-31 30h34l-35 31" stroke="#a7d5e0" fill="none" stroke-width="2"/>'+block(224,97,26,'#ed9672')+block(387,116,28,'#4284ae')}
+${block(284,63,42,'#ffb083')+block(488,71,34,'#70bccb')+block(536,56,59,'#f59775')}
+<path d="M0 222Q75 148 185 174T600 144V222Z" fill="#8bc4fc"/>
+${rep(35,i=>`<circle cx="${99+i*15}" cy="${168+i*7%18}" r="${8+i*9%13}" fill="${['#448bdf','#628dcc','#365aaf'][i%3]}"/>`)}
+<path d="M0 222Q100 182 600 183v39" fill="#91dcea"/>
+<path d="M0 222Q70 170 213 201T392 222" fill="#4194dc"/>
+<g stroke="white" stroke-width="2">${rep(10,i=>`<path d="M${215+i*73%349} ${197+i*11%21}h${12+i*13%40}"/>`)}</g>
+<path d="M96 185H600" stroke="#347694" stroke-width="7"/>
+${rep(6,i=>`<path d="M${154+i*86} 188v22" stroke="#599aae" stroke-width="7"/>`)}
+<g clip-path="url(#track)"><g class="train">${rep(3,i=>`<g transform="translate(${i*61} 166)"><rect width="60" height="16" rx="5" fill="white"/><rect y="12" width="60" height="3" fill="#ff8059"/>${rep(6,j=>`<rect x="${5+j*9}" y="3" width="7" height="6" rx="1.5" fill="#246582"/>`)}</g>`)}</g></g>
+${d?`<path d="M89 183Q156 -2 224 183" fill="none" stroke="white" stroke-width="6"/>${rep(11,i=>`<path d="M${100+i*11} 182V${90+Math.pow((i-5)/5,2)*62}" stroke="white" stroke-width="1.3"/>`)}`:'<path d="M68 182l27-27h105l28 27H68l28-26 24 26 26-26 28 26 25-26" fill="none" stroke="#ce674b" stroke-width="5"/>'}
+<path d="M0 222q76-48 162 0m261 0q107-48 218-29v29" fill="#205fb5"/>
+${[69,97,113,497,526,563,592].map((x,i)=>`<g transform="translate(${x} 200)"><ellipse cy="-26" rx="${12+i%3*3}" ry="${20+i%3*8}" fill="${['#235ec2','#54a7f1','#597ad4'][i%3]}"/><path d="M0 7v-39m0 14l-7-7m7 12l7-7" stroke="#15498a" stroke-width="2" fill="none"/></g>`).join('')}</svg>`
+}
+const icons={first:'M4 5h16v15H4zM8 2v6m8-6v6M4 10h16m-8 2v6m-3-3h6',updates:'M20 10a8 8 0 0 0-14-4L3 9m0-6v6h6M4 14a8 8 0 0 0 14 4l3-3m0 6v-6h-6',net:'M3 17l6-7 4 4 8-9m-7 0h7v7',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.4',check:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 12l3 3 5-6',pulse:'M2 12h5l3-8 4 16 3-8h5',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2'};
+function icon(k,w=20){return `<svg width="${w}" height="${w}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>`}
+function add(p,tag,text='',cls=''){const item=document.createElement(tag);item.className=cls;item.textContent=text;p.append(item);return item}
+function dialog(title,...lines){$('subject').textContent=title;$('explanation').replaceChildren();lines.forEach(s=>add($('explanation'),'p',s));$('explain').showModal()}
+$('dismiss').onclick=()=>$('explain').close();
+$('how').onclick=()=>dialog('How comparisons work','We look back 28 days for at least seven earlier intervals in this city ending within one hour of the same UTC time of day.','Two consecutive logged runs must be 5–7 hours apart. The city’s update timestamp must advance 4–8 hours.','We flag a rise when it exceeds the largest of three limits — 10 requests, 25% of the absolute median or 3.5 times the scaled median absolute deviation. For net open requests we also check for decreases.','Changes in coverage or reporting delays can also affect the counts.');
+const specs={
+ first:['First seen','#d9f7ef','#00836d','New to this dataset','Requests CivicReplay encountered for the first time in this capture. They may have been filed earlier.'],
+ updates:['Updated records','#e5edff','#3968ca','Changed since last seen','Previously observed requests with a changed field, such as a status or due date. Each changed request counts once per capture.'],
+ net:['Net change in open','#fff0d7','#ac600c','Open requests gained or lost','Newly observed open requests and transitions into open status increase this number. Transitions out of open status decrease it. Unknown statuses can prevent calculation. This measures the observed sample.']};
+let city='dallas',metric='first',idx=0,rows=[],seq=0;
+function local(s){return new Date(s).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
+function plot(){
+ $('plot').replaceChildren();$('readout').replaceChildren();
+ for(const k of ['first','updates']){$(k).setAttribute('aria-pressed',String(metric===k));$(k).disabled=!rows.length}
+ $('caption').textContent=rows.length?(metric==='first'?'Requests seen for the first time':'Previously seen requests that changed')+' · Select a bar for details.':'Waiting for saved captures.';
+ $('plot').hidden=!rows.length;$('readout').hidden=!rows.length;
+ const max=Math.max(1,...rows.map(r=>r[metric]));
+ function choose(i){
+ idx=i;
+ [...$('plot').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ const r=rows[i];$('readout').replaceChildren();
+ add($('readout'),'b','Run '+r.run+'  ·  '+local(r.time));
+ $('readout').append('   —   '+fmt(r.first)+' first seen, '+fmt(r.updates)+' updated');
+ }
+ rows.forEach((r,i)=>{
+ const b=add($('plot'),'button','','bar');
+ b.title='Run '+r.run+' · '+local(r.time)+' · '+fmt(r[metric])+' '+specs[metric][0].toLowerCase();
+ b.setAttribute('aria-label',b.title);
+ add(b,'span',r[metric]>=1000?Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(r[metric]):fmt(r[metric]));
+ add(b,'i').style.height=(r[metric]?Math.max(3,108*r[metric]/max):0)+'px';
+ b.append('R'+r.run);b.onclick=()=>choose(i);
+ });
+ if(rows.length)choose(idx);
+}
+for(const k of ['first','updates'])$(k).onclick=()=>{metric=k;plot()};
+function check(symbol,label,detail){
+ const line=add($('health'),'div','','check');line.innerHTML=icon(symbol,23);
+ const group=add(line,'div');add(group,'b',label);add(group,'small',detail);return group;
+}
+function render(d){
+ const scored=Object.values(d.metrics).filter(m=>['within','higher','lower'].includes(m.state));
+ const flags=scored.filter(m=>m.state!=='within').length;
+ const has=Object.keys(d.metrics).length>0;
+ $('time').textContent=d.last?'Last sync attempt · '+local(d.last):'Waiting for a logged sync';
+ $('tag').innerHTML=icon('pulse');$('tag').append(d.run?'Capture '+d.run:'Collection status');
+ $('headline').textContent=!has?'Waiting for fresh data':!d.eligible?'Getting to know '+d.city:!scored.length?'Learning the city’s rhythm':flags?flags+(flags===1?' change stands out':' changes stand out'):'Within the usual range';
+ $('text').textContent=!has?'Check collection health below for details.':!d.eligible?'Your counts are ready. We’ll compare them once we have enough captures covering similar six-hour windows.':!scored.length?'We have '+d.samples+' of '+d.required+' earlier intervals for this time of day. Each matching capture brings the comparison closer.':flags?'Review the highlighted counts below to see what changed compared with earlier captures.':'No unusual changes across '+scored.length+(scored.length===1?' measure':' measures')+' with enough history.';
+ d.warnings.forEach(w=>add($('warn'),'p',w));
+ for(const [k,[title,t,c,desc,definition]] of Object.entries(specs)){
+ const m=d.metrics[k]||{state:'missing',value:null};
+ const card=add($('cards'),'article');
+ const line=add(card,'div','','line'),label=add(line,'div','','label');
+ const tile=add(label,'div','','tile');tile.style.background=t;tile.style.color=c;tile.innerHTML=icon(k);label.append(title);
+ const info=add(line,'button','','info');info.innerHTML=icon('info',17);info.setAttribute('aria-label','About '+title);
+ const compare=m.baseline!=null?'Historical median '+fmt(m.baseline)+' with a flagging margin of '+fmt(m.threshold)+' requests. Based on '+m.samples+' prior intervals.':'No historical score is available for this measure yet.';
+ info.onclick=()=>dialog(title,definition,compare);
+ add(card,'b',(m.value>0&&k==='net'?'+':'')+fmt(m.value));
+ const msg={unknown:'Unknown status in this capture',missing:'No current count',unmatched:desc,learning:m.samples+' of 7 earlier intervals',higher:'Higher than usual',lower:'Lower than usual',within:'Within usual range'}[m.state];
+ add(card,'small',msg+(m.baseline!=null?' · Median '+fmt(m.baseline):''),['higher','lower'].includes(m.state)?'flag':'');
+ }
+ rows=[...d.recent].reverse();idx=rows.length-1;plot();
+ const ok=d.stage==='complete'||d.stage==='map';
+ check(ok?'check':'clock',ok?'Capture saved':d.stage?'Capture failed':'Awaiting capture',d.last?local(d.last)+' · Local time':'No sync recorded');
+ check(d.stage==='complete'?'check':'info',d.stage==='complete'?'Map refreshed':'Map refresh',d.stage==='complete'?'Completed during this sync':d.stage==='map'?'Prior map retained':'No refresh confirmed');
+ const box=check('clock','Comparison history',d.samples+' prior intervals · '+d.required+' required');
+ const track=add(box,'div','','track');for(let i=0;i<d.required;i++)add(track,'i','',i<d.samples?'done':'');
+}
+async function load(key){
+ const token=++seq;city=key;
+ for(const k of ['dallas','chicago'])$(k).setAttribute('aria-pressed',String(k===key));
+ if(!$('art').querySelector('canvas'))$('art').innerHTML=skyline(key==='dallas');document.body.dataset.city=key;$('title').textContent=$(key).textContent+' insights';
+ for(const id of ['warn','cards','health','time','text','tag'])$(id).replaceChildren();
+ $('headline').textContent='Reading saved captures…';rows=[];plot();
+ try{
+ const res=await fetch('/api/v1/cities/'+key+'/insights',{cache:'no-store'});
+ if(!res.ok)throw Error();
+ const data=await res.json();if(token===seq)render(data);
+ }catch{if(token===seq){$('headline').textContent='Insights unavailable';$('text').textContent='Check that the dashboard server is running, then refresh.';check('info','Could not read captures','Check the database and sync log.')}}
+}
+$('refresh').insertAdjacentHTML('afterbegin',icon('updates',17));$('refresh').onclick=()=>load(city);
+for(const k of ['dallas','chicago'])$(k).onclick=()=>load(k);
+load(city);
+</script><script type="module" src="cinema/city.js"></script></html>
