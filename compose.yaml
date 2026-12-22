@@ -1,0 +1,24 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8002:8001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    volumes:
+      - type: bind
+        source: ./data
+        target: /app/data
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./dashboard/areas
+        target: /app/dashboard/areas
+        read_only: true
+        bind:
+          create_host_path: false

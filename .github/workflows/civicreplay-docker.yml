@@ -1,0 +1,30 @@
+name: CivicReplay Docker
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Prepare an empty local data folder
+        run: mkdir -p data
+      - name: Build and start the read-only dashboard
+        run: docker compose up --build --wait --wait-timeout 100
+      - name: Check the image and HTTP endpoints
+        run: |
+          docker compose exec -T web python -c "import os; assert os.getuid() != 0"
+          python3 check_container.py
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose logs web
+      - name: Stop the local stack
+        if: always()
+        run: docker compose down
