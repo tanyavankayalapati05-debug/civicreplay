@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: civicreplay
+    runtime: docker
+    plan: free
+    dockerfilePath: ./cloud/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: "off"
