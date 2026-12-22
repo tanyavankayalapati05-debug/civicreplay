@@ -1,361 +1,84 @@
+# CivicReplay
 
-import argparse
-import hashlib
-import json
-import os
-import sqlite3
-import subprocess
-import time
-
-from datetime import datetime, timezone
-from pathlib import Path
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
-
-
-SOURCE = "https://www.dallasopendata.com/resource/4n3h-rfqm.json"
-
-FIELDS = (
-    "service_request_number",
-    "department",
-    "service_request_type",
-    "status",
-    "created_date",
-    "update_date",
-    "closed_date",
-    "overall_service_request_due",
-)
-
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS runs (
-    run_id INTEGER PRIMARY KEY,
-    captured_at TEXT NOT NULL,
-    source_url TEXT NOT NULL,
-    fetched INTEGER NOT NULL,
-    accepted INTEGER NOT NULL,
-    rejected INTEGER NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS versions (
-    version_id INTEGER PRIMARY KEY,
-    request_id TEXT NOT NULL,
-    run_id INTEGER NOT NULL REFERENCES runs(run_id),
-    payload TEXT NOT NULL,
-    digest TEXT NOT NULL,
-    change_type TEXT NOT NULL
-        CHECK(change_type IN ('first_seen', 'updated'))
-);
-
-CREATE INDEX IF NOT EXISTS version_request_idx
-ON versions(request_id, version_id DESC);
-"""
-
-
-def canonicalize(row):
-    if not isinstance(row, dict):
-        raise ValueError("Record must be an object")
-
-    request_id = row.get("service_request_number")
-
-    if not isinstance(request_id, str) or not request_id.strip():
-        raise ValueError("Missing service request number")
-
-    for field in FIELDS:
-        value = row.get(field)
-
-        if value is not None and not isinstance(value, str):
-            raise ValueError("Unexpected field type")
-
-    return {
-        field: row.get(field)
-        for field in FIELDS
-    }
-
-
-def fetch_recent(limit):
-    if not 1 <= limit <= 10000:
-        raise ValueError("Limit must be between 1 and 10,000")
-
-    params = {
-        "$select": ",".join(FIELDS),
-        "$where": (
-            "service_request_number IS NOT NULL "
-            "AND update_date IS NOT NULL"
-        ),
-        "$order": "update_date DESC, service_request_number ASC",
-        "$limit": str(limit),
-    }
-
-    url = SOURCE + "?" + urlencode(params)
-
-    if os.name == "nt":
-        print("Connecting through Windows HTTPS client...")
-
-        result = subprocess.run(
-            [
-                "curl.exe",
-                "--fail",
-                "--silent",
-                "--show-error",
-                "--max-time",
-                "45",
-                "--header",
-                "Accept: application/json",
-                "--user-agent",
-                "CivicReplay-Portfolio/0.1",
-                url,
-            ],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            check=True,
-            timeout=50,
-        )
-
-        rows = json.loads(result.stdout)
-
-    else:
-        request = Request(
-            url,
-            headers={
-                "User-Agent": "CivicReplay-Portfolio/0.1",
-                "Accept": "application/json",
-            },
-        )
-
-        with urlopen(request, timeout=45) as response:
-            rows = json.load(response)
-
-    if not isinstance(rows, list):
-        raise ValueError("Unexpected API response")
-
-    return rows, url
-
-
-def connect(path):
-    db = sqlite3.connect(path)
-
-    db.execute("PRAGMA foreign_keys = ON")
-    db.executescript(SCHEMA)
-
-    return db
-
-
-def capture(db, records, source_url, captured_at=None):
-
-    captured_at = (
-        captured_at
-        or datetime.now(timezone.utc).isoformat()
-    )
-
-    clean = {}
-    rejected = 0
-
-    for row in records:
-        try:
-            item = canonicalize(row)
-            request_id = item["service_request_number"]
-
-            if request_id in clean:
-                rejected += 1
-                continue
-
-            clean[request_id] = item
-
-        except ValueError:
-            rejected += 1
-
-    counts = {
-        "fetched": len(records),
-        "accepted": len(clean),
-        "rejected": rejected,
-        "first_seen": 0,
-        "updated": 0,
-        "unchanged": 0,
-    }
-
-    with db:
-        cursor = db.execute(
-            """
-            INSERT INTO runs
-            (captured_at, source_url, fetched, accepted, rejected)
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            (
-                captured_at,
-                source_url,
-                len(records),
-                len(clean),
-                rejected,
-            ),
-        )
-
-        run_id = cursor.lastrowid
-
-        for request_id, item in clean.items():
-
-            payload = json.dumps(
-                item,
-                sort_keys=True,
-                separators=(",", ":"),
-                ensure_ascii=False,
-            )
-
-            digest = hashlib.sha256(
-                payload.encode()
-            ).hexdigest()
-
-            latest = db.execute(
-                """
-                SELECT digest
-                FROM versions
-                WHERE request_id = ?
-                ORDER BY version_id DESC
-                LIMIT 1
-                """,
-                (request_id,),
-            ).fetchone()
-
-            if latest and latest[0] == digest:
-                counts["unchanged"] += 1
-                continue
-
-            kind = "updated" if latest else "first_seen"
-
-            db.execute(
-                """
-                INSERT INTO versions
-                (request_id, run_id, payload, digest, change_type)
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                (
-                    request_id,
-                    run_id,
-                    payload,
-                    digest,
-                    kind,
-                ),
-            )
-
-            counts[kind] += 1
-
-    return {
-        "run_id": run_id,
-        **counts,
-    }
-
-
-def history(db, request_id):
-
-    records = db.execute(
-        """
-        SELECT r.captured_at, v.change_type, v.payload
-        FROM versions v
-        JOIN runs r ON r.run_id = v.run_id
-        WHERE v.request_id = ?
-        ORDER BY v.version_id
-        """,
-        (request_id,),
-    ).fetchall()
-
-    return [
-        {
-            "observed_at": date,
-            "change_type": kind,
-            "record": json.loads(payload),
-        }
-        for date, kind, payload in records
-    ]
-
-
-def main():
-
-    parser = argparse.ArgumentParser(
-        description="CivicReplay public data history platform"
-    )
-
-    parser.add_argument(
-        "--db",
-        default="data/civicreplay.sqlite",
-    )
-
-    sub = parser.add_subparsers(
-        dest="command",
-        required=True,
-    )
-
-    ingest = sub.add_parser(
-        "capture",
-        help="Capture recent service requests",
-    )
-
-    ingest.add_argument(
-        "--limit",
-        type=int,
-        default=1000,
-    )
-
-    hist = sub.add_parser(
-        "history",
-        help="Show observed request history",
-    )
-
-    hist.add_argument("request_id")
-
-    sub.add_parser(
-        "summary",
-        help="Show database statistics",
-    )
-
-    args = parser.parse_args()
-
-    path = Path(args.db)
-    path.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    started = time.perf_counter()
-
-    with connect(path) as db:
-
-        if args.command == "capture":
-
-            records, url = fetch_recent(args.limit)
-
-            report = capture(db, records, url)
-
-            report["elapsed_seconds"] = round(
-                time.perf_counter() - started,
-                3,
-            )
-
-        elif args.command == "history":
-
-            report = history(
-                db,
-                args.request_id,
-            )
-
-        else:
-
-            report = {
-                "runs": db.execute(
-                    "SELECT count(*) FROM runs"
-                ).fetchone()[0],
-
-                "distinct_requests": db.execute(
-                    "SELECT count(DISTINCT request_id) FROM versions"
-                ).fetchone()[0],
-
-                "stored_versions": db.execute(
-                    "SELECT count(*) FROM versions"
-                ).fetchone()[0],
-            }
-
-    print(json.dumps(report, indent=2))
-
-
-if __name__ == "__main__":
-    main()
+**Explore how Dallas and Chicago 311 service requests change over time.**
+
+[Open the dashboard](https://civicreplay.onrender.com/) · [Explore Insights](https://civicreplay.onrender.com/dashboard/insights.html) · [Try the API](https://civicreplay.onrender.com/docs)
+
+A streetlight complaint can appear open in two reports even if it closed and reopened between them. CivicReplay preserves the changes it observes, so you can inspect the history behind a status or a summary count.
+
+## Try the demo
+
+1. Choose Dallas or Chicago and open **Requests**. Select a request to inspect its recorded history.
+2. Open **Changes** and choose two captures. Compare how many requests were first observed with how many existing requests changed.
+3. Check **Collection history** for gaps in coverage. Open **Insights** to see whether the available captures support a comparison.
+
+The public demo serves a **read-only snapshot from December 22, 2026 (UTC)**. It contains 5,511 Dallas requests and 12,998 Chicago requests. These counts describe the sample collected by CivicReplay. Cities publish different categories and statuses, so the totals alone cannot tell you which city responds faster.
+
+Demo IDs replace municipal request numbers. The public site does not refresh from city feeds. The free Render instance may take 50 seconds or longer to wake up after inactivity.
+
+## How it works
+
+```mermaid
+flowchart TD
+    D[Dallas 311] --> A[City-specific adapters]
+    C[Chicago 311] --> A
+    A --> I[Incremental collector]
+    I --> S[(SQLite history per city)]
+    S --> R[Change detection and replay]
+    S --> H[Analytics and collection health]
+    R --> F[Read-only FastAPI endpoints]
+    H --> F
+    F --> U[Dashboard and area maps]
+```
+
+The collector runs separately from the web server. A dashboard visit reads saved observations without calling either city. The cloud image restores a prepared snapshot during the Docker build.
+
+### Decisions that affect the results
+
+| Situation | How CivicReplay handles it |
+| --- | --- |
+| Several records share an update timestamp | Keyset pagination uses a tie-breaker to continue through the batch. |
+| A page fails mid-collection | The checkpoint stays at the last committed window so the collector can retry. |
+| The next capture repeats a request | An unchanged record adds no new version. |
+| A request disappears from a limited result set | Its history remains intact. Absence alone does not prove deletion. |
+| A status goes from open to closed and back to open | Replay can count both observed transitions even when the endpoints match. |
+| Too few comparable time windows exist | Insights shows the counts and defers the statistical comparison. |
+
+CivicReplay can only reconstruct changes it captured. A transition that happened entirely between observations may be invisible. A city's closure label also cannot establish that a physical repair was completed.
+
+## Run the portfolio snapshot locally
+
+With Docker running, open a terminal in the repository root. These commands use the same Dockerfile as the public demo and require the prepared snapshot in the checkout.
+
+```sh
+docker build -f cloud/Dockerfile -t civicreplay-demo .
+docker run --rm -p 127.0.0.1:8001:10000 civicreplay-demo
+```
+
+Open [the local dashboard](http://127.0.0.1:8001/) or [interactive API documentation](http://127.0.0.1:8001/docs). Press Ctrl+C to stop the container.
+
+## Run the tests
+
+From the repository root in Windows PowerShell, use Python 3.12 to match the cloud image.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-api.txt
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Tests cover duplicate prevention, checkpoint recovery, isolation between cities, replay of reverted changes, and missing observations.
+
+## Explore the implementation
+
+- [Collector](COLLECTOR.md) and [city adapters](sources.py) — retrieval, retries and source-specific fields
+- [Replay engine](replay.py) — historical comparisons and request-level evidence
+- [Insights](INSIGHTS.md) — collection health and statistical comparisons
+- [REST API](API.md) — local setup and endpoint reference
+- [Cloud build](cloud/Dockerfile) and [Render Blueprint](render.yaml) — deployment configuration
+
+## Data sources
+
+[City of Dallas Open Data](https://www.dallasopendata.com/d/4n3h-rfqm) · [Chicago Data Portal](https://data.cityofchicago.org/d/v6vf-nfxy)
+
+CivicReplay is an independent project by Tanya Vankayalapati. Use the official city services to submit a request or check its current status.
