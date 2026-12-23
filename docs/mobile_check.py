@@ -34,7 +34,7 @@ def check(browser, width):
     page.goto(ROOT)
     page.wait_for_selector('text=Try again')
     page.context.set_offline(False)
-    page.get_by_text('Try again').tap()
+    page.get_by_role('button', name='Try again').tap()
     page.wait_for_selector('#status-chart > *')
     page.close()
 
