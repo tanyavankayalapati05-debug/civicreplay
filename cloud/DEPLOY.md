@@ -6,7 +6,7 @@ The Render Blueprint follows main for configuration. Its web service builds the 
 
 1. Create a random key on your own computer. On Windows PowerShell the command below puts the key on your clipboard. Store it in a password manager and in GitHub under Settings → Secrets and variables → Actions → Secrets as CIVIC_SYNC_KEY. Never commit it or paste it into a message.
 
-    python -c "import secrets; print(secrets.token_urlsafe(32),end='')" | Set-Clipboard
+    py -c "import base64, secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode(), end='')" | Set-Clipboard
 
 2. In the Variables tab add CIVIC_SYNC with the value enabled. Run Refresh city snapshots from Actions on main. Check the collection and publication jobs. Check Render for a successful deployment from civic-data and compare the publication time with the workflow.
 3. The schedule targets 00:23, 06:23, 12:23 and 18:23 UTC. Runs can be delayed. Set CIVIC_SYNC to disabled to pause. Check GitHub Actions usage, artifact storage and Render build minutes before enabling. Keep spending limits at zero for a no-cost demo.
