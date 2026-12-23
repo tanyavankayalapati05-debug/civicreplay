@@ -1,4 +1,12 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Insights · CivicReplay</title>
+<link rel="manifest" href="/dashboard/manifest.webmanifest">
+<link rel="icon" href="/dashboard/icons/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/dashboard/icons/icon-180.png">
+<meta name="theme-color" content="#f7faff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CivicReplay">
+<link rel="stylesheet" href="/dashboard/mobile.css">
+<script defer src="/dashboard/mobile.js"></script>
 <style>
 @font-face{font-family:DM;src:url(cinema/DMSans_400Regular.ttf)}@font-face{font-family:DM;src:url(cinema/DMSans_700Bold.ttf);font-weight:700}
 *{box-sizing:border-box}body{margin:0;font:15px/1.45 DM,system-ui,sans-serif;background:#f6f9fa;color:#18374a;--teal:#007666;--edge:#dfe9ed}main,.wrap{width:min(1180px,92%);margin:auto}header{background:white;border-bottom:1px solid var(--edge)}.wrap,.line,nav,.label{display:flex;align-items:center;gap:12px}.wrap,.line{justify-content:space-between}.wrap{height:72px}.logo{font-size:22px;letter-spacing:-1px}button,a{font:inherit;font-weight:700;color:inherit;display:inline-flex;align-items:center;gap:8px;text-decoration:none;border:0;background:none;cursor:pointer}button{padding:8px 13px;border-radius:10px}button:hover,a:hover{color:var(--teal);background:#f1f9f8}nav{height:100%;margin-right:auto;margin-left:30px;gap:26px;font-size:14px;color:#526b7c}nav a{height:100%}.active{color:var(--teal);border-bottom:3px solid}.switch{display:flex;padding:4px;background:#edf3f5;border-radius:12px;font-size:14px;gap:3px}.switch button{padding:7px 16px;color:#526b7c}.switch [aria-pressed=true]{background:white;color:#006c5c;box-shadow:0 2px 4px #132d4919}
@@ -43,7 +51,7 @@ body[data-city=chicago] #ledger {--ink:#234898;--wash:#eef4ff}
 #ledger details p {margin-top:8px}
 @media(max-width:680px){#ledger .numbers {grid-template-columns:1fr 1fr}#ledger .numbers div{padding:12px}}
 </style>
-<header><div class="wrap"><a href="./" class="logo"><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#008978"/><path d="M8 25V16M15 25V9M22 25V14M28 25V19" stroke="white" stroke-width="3.5" stroke-linecap="round"/></svg>CivicReplay</a>
+<header><div class="wrap"><a href="./" class="logo"><img class="cr-symbol" width="35" height="35" alt="" src="/dashboard/icons/icon-180.png">CivicReplay</a>
 <nav><a href="./">Overview</a><a href="areas/">Area map</a><a class="active" href="insights.html">Insights</a></nav><div class="switch"><button id="dallas">Dallas</button><button id="chicago">Chicago</button></div></div></header>
 <main><div class="line heading"><div><h1 id="title">City insights</h1><p id="time"></p></div><button id="refresh" aria-label="Refresh insights"><span>Refresh</span></button></div><div id="warn" role="alert"></div>
 <div class="hero"><div class="copy"><div id="tag"></div><h2 id="headline" aria-live="polite"></h2><p id="text"></p><button id="how">How it works →</button></div><div id="stage"><div id="art" aria-hidden="true"></div><div id="controls" hidden><button id="motion">Pause</button><button id="full">Full screen</button></div></div></div>
@@ -193,5 +201,6 @@ async function load(key){
 }
 $('refresh').insertAdjacentHTML('afterbegin',icon('updates',17));$('refresh').onclick=()=>load(city);
 for(const k of ['dallas','chicago'])$(k).onclick=()=>load(k);
+try {if(sessionStorage.getItem('civic-city')==='chicago')city='chicago'}catch{}
 load(city);
 </script><script type="module" src="cinema/city.js"></script></html>

@@ -12,7 +12,9 @@ A streetlight complaint can appear open in two reports even if it closed and reo
 
 1. Choose Dallas or Chicago and open **Requests**. Select a request to inspect its recorded history.
 2. Open **Changes** and choose two captures. Compare how many requests were first observed with how many existing requests changed.
-3. Check **Collection history** for gaps in coverage. Open **Insights** to see whether the available captures support a comparison.
+3. Check **Collection history** (**History** on mobile) for gaps in coverage. Open **Insights** to see whether the available captures support a comparison.
+
+On a phone, open the [dashboard](https://civicreplay.onrender.com/dashboard/) and choose **Add to Home Screen** from Safari’s Share menu or Chrome’s menu on Android. City records require a connection. If a page cannot load, reconnect and tap **Try again**.
 
 ## An example from Chicago
 
