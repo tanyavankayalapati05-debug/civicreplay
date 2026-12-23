@@ -6,4 +6,5 @@ services:
     dockerfilePath: ./cloud/Dockerfile
     dockerContext: .
     healthCheckPath: /api/v1/health
-    autoDeployTrigger: "off"
+    branch: civic-data
+    autoDeployTrigger: commit
