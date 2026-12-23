@@ -1,6 +1,7 @@
 """Keep the source IDs needed for incremental collection out of public snapshots."""
 from io import BytesIO
 import json
+import re
 import os
 from pathlib import Path
 import subprocess
@@ -10,6 +11,16 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from cryptography.fernet import Fernet
 
 FILES = ('civicreplay.sqlite', 'chicago.sqlite', 'auto-sync.jsonl')
+
+
+def read_key(value):
+    """Accept the padded or unpadded encoding of the same 32-byte key."""
+    key = value.strip()
+    if not re.fullmatch(r'[A-Za-z0-9_-]{43}=?', key):
+        raise SystemExit('Invalid CIVIC_SYNC_KEY. Follow cloud/DEPLOY.md and update the repository secret.')
+    key = key.rstrip('=') + '='
+    Fernet(key)
+    return key
 
 
 def pack(directory, key):
@@ -45,7 +56,7 @@ def restore(key):
 
 
 if __name__ == '__main__':
-    secret = os.environ['SYNC_KEY'].strip()
+    secret = read_key(os.environ['SYNC_KEY'])
     if sys.argv[1:] == ['restore']:
         restore(secret)
     elif sys.argv[1:] == ['save']:
