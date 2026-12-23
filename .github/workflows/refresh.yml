@@ -1,8 +1,5 @@
 name: Refresh city snapshots
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/refresh.yml']
   workflow_dispatch:
   schedule:
     - cron: '23 0,6,12,18 * * *'
@@ -14,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   collect:
-    if: (github.event_name != 'push' || github.event.before == '718f7bdf141d7ddd043e555b6e24678b1f3f9d7e') && github.ref == 'refs/heads/main' && vars.CIVIC_SYNC == 'enabled'
+    if: github.ref == 'refs/heads/main' && vars.CIVIC_SYNC == 'enabled'
     runs-on: ubuntu-latest
     timeout-minutes: 24
     steps:
