@@ -104,18 +104,14 @@ def restore():
         if 'href="'+link+'"' not in html:
             html=html.replace('</nav>','<a class="nav-link" href="'+link+'">'+title+'</a></nav>',1)
     page.write_text(html,encoding='utf8')
-    date=stamp(result['exported'])[:10]
-    note='<div style="background:#e3eeff;color:#193571;text-align:center;font:600 13px/1.5 system-ui;padding:8px">Portfolio snapshot · '+date+' UTC · Demo IDs replace city request numbers · No live updates</div>'
+    date=datetime.fromisoformat(result['exported']).astimezone(timezone.utc).strftime('%b %d, %Y at %H:%M')
+    note='<div style="background:#e3eeff;color:#193571;text-align:center;font:600 13px/1.5 system-ui;padding:8px">Data published · '+date+' UTC · Demo IDs replace city request numbers · Changes appear after each publication</div>'
     for page in (web/'index.html',web/'insights.html',web/'areas/index.html',web/'areas/flat.html'):
         if not page.exists():continue
         html=page.read_text(encoding='utf8')
         if '<body>' in html:html=html.replace('<body>','<body>'+note,1)
         else:html=html.replace('<header>',note+'<header>',1)
         page.write_text(html,encoding='utf8')
-    mod=ROOT/'insights.py'
-    code=mod.read_text(encoding='utf8').replace('return report(directory,city)',f"return report(directory,city,now=datetime.fromisoformat({stamp(result['exported'])!r}))")
-    mod.write_text(code,encoding='utf8')
-
 if __name__=='__main__':
     if sys.argv[1:]==['--restore']:restore()
     elif not sys.argv[1:]:export()
