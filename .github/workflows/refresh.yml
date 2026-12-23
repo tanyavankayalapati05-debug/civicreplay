@@ -1,0 +1,72 @@
+name: Refresh city snapshots
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 0,6,12,18 * * *'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: city-snapshots
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main' && vars.CIVIC_SYNC == 'enabled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-api.txt 'cryptography>=44,<48'
+      - name: Restore the previous encrypted checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SYNC_KEY: ${{ secrets.CIVIC_SYNC_KEY }}
+        run: python cloud/checkpoint.py restore
+      - run: python auto_sync.py run
+      - run: python cloud/prepare.py
+      - name: Validate the public data
+        run: python cloud/validate.py
+      - name: Save encrypted checkpoint
+        env:
+          SYNC_KEY: ${{ secrets.CIVIC_SYNC_KEY }}
+        run: python cloud/checkpoint.py save
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sync-state
+          path: state.bin
+          retention-days: 4
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: city-snapshot
+          path: cloud/snapshot.json.gz
+          retention-days: 2
+          if-no-files-found: error
+  publish:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: city-snapshot
+          path: cloud
+      - name: Publish only the reviewed data format on the deployment branch
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- cloud/snapshot.json.gz
+          git commit -m "Refresh public city observations"
+          git push origin HEAD:refs/heads/civic-data --force-with-lease=refs/heads/civic-data:$(git ls-remote origin refs/heads/civic-data | cut -f1)
