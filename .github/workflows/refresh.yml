@@ -22,6 +22,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements-api.txt 'cryptography>=44,<48'
+      - run: python -m unittest discover -s tests
       - name: Restore the previous encrypted checkpoint
         env:
           GH_TOKEN: ${{ github.token }}
@@ -57,6 +58,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: main
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           name: city-snapshot
@@ -69,4 +71,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- cloud/snapshot.json.gz
           git commit -m "Refresh public city observations"
-          git push origin HEAD:refs/heads/civic-data --force-with-lease=refs/heads/civic-data:$(git ls-remote origin refs/heads/civic-data | cut -f1)
+          git fetch origin refs/heads/civic-data
+          previous=$(git rev-parse FETCH_HEAD)
+          if ! git merge-base --is-ancestor "$previous" "$GITHUB_SHA"; then
+            test "$(git log -1 --format=%s "$previous")" = "Refresh public city observations"
+            test "$(git diff --name-only "$previous^" "$previous")" = "cloud/snapshot.json.gz"
+          fi
+          git push --force-with-lease="refs/heads/civic-data:$previous" origin HEAD:refs/heads/civic-data
