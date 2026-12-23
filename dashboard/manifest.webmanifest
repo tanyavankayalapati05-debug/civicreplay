@@ -1,0 +1,16 @@
+{
+  "name": "CivicReplay",
+  "short_name": "CivicReplay",
+  "description": "Explore the recorded history of 311 requests in Dallas and Chicago.",
+  "id": "/dashboard/",
+  "scope": "/dashboard/",
+  "start_url": "/dashboard/",
+  "display": "standalone",
+  "background_color": "#f7faff",
+  "theme_color": "#f7faff",
+  "icons": [
+    {"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"},
+    {"src":"icons/mask.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

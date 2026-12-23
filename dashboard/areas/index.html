@@ -1,4 +1,12 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Area map · CivicReplay</title><link rel="stylesheet" href="maplibre-gl.css">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Area map · CivicReplay</title>
+<link rel="manifest" href="/dashboard/manifest.webmanifest">
+<link rel="icon" href="/dashboard/icons/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/dashboard/icons/icon-180.png">
+<meta name="theme-color" content="#f7faff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CivicReplay">
+<link rel="stylesheet" href="/dashboard/mobile.css">
+<script defer src="/dashboard/mobile.js"></script><link rel="stylesheet" href="maplibre-gl.css">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f8fb;font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#14233b}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}header{background:white;border-bottom:1px solid #dfe4ed;padding:15px 4vw}a{color:#194db5;text-decoration:none;font-weight:600}button{font:inherit;cursor:pointer;border:0;color:inherit;background:none;padding:10px 16px;border-radius:12px;font-weight:600}button:hover{background:#eaf2ff}nav{background:#edf1f6;border-radius:15px;padding:4px;gap:0}button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #11345c24;color:#174cae}main{max-width:1450px;margin:auto;padding:22px 4vw}h1{font-size:32px;letter-spacing:-1px;margin:0}p{color:#50617a;margin:5px 0 16px}section{display:grid;grid-template-columns:1fr 320px;background:white;border-radius:20px;overflow:hidden;border:1px solid #d9e0ea}#map{height:clamp(470px,68vh,810px);background:#d9e4ee}aside{padding:20px;min-width:0}h2{font-size:20px;margin:0 0 6px}small{color:#53647b;display:block;font-size:14px}#list{overflow:auto;max-height:36vh}#list button{width:100%;display:flex;justify-content:space-between;border-bottom:1px solid #e6ebf0;padding:13px 8px;font-size:15px}#list b{color:#184695}#fit{color:#174cae;padding:8px}#stamp{margin-top:14px;font-size:14px}.leaflet-tooltip.cell{border:none;background:transparent;color:white;font:700 14px system-ui;box-shadow:none;text-shadow:0 1px 4px #00295b;pointer-events:none}.leaflet-popup-content{font:15px/1.5 system-ui}.leaflet-control-attribution a{font-weight:400}#tilemsg{color:#914013}
 @media(max-width:850px){section{display:block}main{padding:15px 12px}#map{height:46dvh;min-height:300px}header{padding:10px 12px}button{font-size:14px;padding:10px}h1{font-size:26px}header a{font-size:14px}aside{padding:14px}#list{max-height:230px}.line{flex-wrap:wrap}}
@@ -167,5 +175,7 @@ async function select(city){
  }catch(e){if(seq===epoch)$('summary').textContent=e.message}
 }
 for(const c of Object.keys(centers))$(c).onclick=()=>select(c);
-select('dallas');
+let initial='dallas';
+try {if(sessionStorage.getItem('civic-city')==='chicago')initial='chicago'}catch{}
+select(initial);
 </script></body></html>
