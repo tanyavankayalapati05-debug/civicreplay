@@ -1,6 +1,6 @@
 # CivicReplay
 
-**Explore how Dallas and Chicago 311 service requests change over time.**
+Track changes in Dallas and Chicago 311 service requests.
 
 [Open the dashboard](https://civicreplay.onrender.com/) · [Explore Insights](https://civicreplay.onrender.com/dashboard/insights.html) · [Try the API](https://civicreplay.onrender.com/docs)
 
@@ -12,9 +12,17 @@ A streetlight complaint can appear open in two reports even if it closed and reo
 2. Open **Changes** and choose two captures. Compare how many requests were first observed with how many existing requests changed.
 3. Check **Collection history** for gaps in coverage. Open **Insights** to see whether the available captures support a comparison.
 
-The public demo serves a **read-only snapshot from December 22, 2026 (UTC)**. It contains 5,511 Dallas requests and 12,998 Chicago requests. These counts describe the sample collected by CivicReplay. Cities publish different categories and statuses, so the totals alone cannot tell you which city responds faster.
+## An example from Chicago
 
-Demo IDs replace municipal request numbers. The public site does not refresh from city feeds. The free Render instance may take 50 seconds or longer to wake up after inactivity.
+Between captures 6 and 7 in the December 22, 2026 sample, CivicReplay saw 427 requests for the first time and recorded 174 updates to existing requests. Of those updates, 36 moved from the open group to the closed group. Counting all 174 as resolutions would overstate what happened. The closed group also includes cancellations.
+
+In **Insights**, drag the timeline to a capture and select a comparison period. It counts every recorded transition in the interval, including changes that cancel each other out by the end.
+
+## Coverage
+
+The original sample contains 5,511 Dallas requests and 12,998 Chicago requests. These counts describe the sample collected by CivicReplay. Cities publish different categories and statuses, so the totals alone cannot tell you which city responds faster.
+
+Demo IDs replace municipal request numbers. Check the publication time on the site. The [scheduled collector](cloud/DEPLOY.md) can publish a new snapshot every six hours once configured. After inactivity, the free Render instance can take a minute to wake up.
 
 ## How it works
 

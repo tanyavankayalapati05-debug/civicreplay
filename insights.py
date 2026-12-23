@@ -87,6 +87,8 @@ def counts(db, selected):
                 c['unknown'] += 1
             else:
                 c['net'] += value-old
+            if key in last and old is not None and value is not None and value != old:
+                c['to_open' if value else 'to_closed'] += 1
         last[key] = value
     return stats
 
@@ -104,7 +106,7 @@ def report(directory, city, now=None):
     stamp,step = events[-1]
     result.update(last=stamp.isoformat(),stage=step['stage'])
     if now-stamp > timedelta(hours=8):
-        warnings.append('No sync attempt logged in over 8 hours. Check the laptop and Task Scheduler.')
+        warnings.append('No sync attempt logged in over 8 hours. Check the collection schedule and the last successful run.')
     if step['stage'] == 'capture':
         warnings.append('Capture failed. Check the connection and sync log.')
     elif step['stage'] == 'map':
@@ -131,9 +133,15 @@ def report(directory, city, now=None):
         prior = [r for r in pairs if r<latest and timedelta(0)<end-times[r]<=timedelta(days=28)
                  and abs(((end-times[r]).total_seconds()+43200)%86400-43200)<=3600]
         result.update(samples=len(prior),eligible=latest in pairs)
-        recent = sorted(times)[-8:]
+        recent = sorted(times)[-112:]
         stats = counts(db,set(prior+recent))
-    for r in reversed(recent):
+    result['timeline'] = [
+        dict(run=r, time=times[r].isoformat(), first=stats[r]['first'],
+             updates=stats[r]['updates'], to_open=stats[r]['to_open'],
+             to_closed=stats[r]['to_closed'], eligible=r in pairs)
+        for r in recent
+    ]
+    for r in reversed(recent[-8:]):
         result['recent'].append(dict(run=r,time=times[r].isoformat(),first=stats[r]['first'],
                                      updates=stats[r]['updates'],eligible=r in pairs))
     for field in FIELDS:
