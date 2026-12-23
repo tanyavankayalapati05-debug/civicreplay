@@ -1,18 +1,20 @@
-# CivicReplay public snapshot
+# Publishing city data
 
-Run from the project root after a successful Dallas and Chicago auto-sync.
+The Render Blueprint follows main for configuration. Its web service builds the dedicated civic-data branch. Create that branch from the reviewed application commit before syncing the Blueprint. Keep it free of manual edits. The workflow replaces its single generated snapshot commit with a lease to avoid accumulating copies of a large binary. The original sample stays on main.
 
-    .\.venv\Scripts\python.exe cloud\prepare.py
+## Enable collection
 
-The export reads local SQLite in read-only mode. The compressed JSON is intended for a public demonstration and contains public service categories, departments, statuses, dates, run statistics, approximate map cells, and selected sync metadata. IDs are replaced with aliases. No addresses, individual coordinates, original IDs, raw logs or local database files are copied. Rare combinations can still be recognizable. Inspect the snapshot before publishing. Do not use nonpublic sources. The public application and its API allow visitors to read the exported data.
+1. Create a random key on your own computer. On Windows PowerShell the command below puts the key on your clipboard. Store it in a password manager and in GitHub under Settings → Secrets and variables → Actions → Secrets as CIVIC_SYNC_KEY. Never commit it or paste it into a message.
 
-Commit render.yaml and the files in cloud/ including the generated snapshot.json.gz. Do not commit data/. Sign in to Render and connect GitHub with access only to this private repository. Use New > Blueprint, select the civicreplay repository and main branch, then review render.yaml. Select Free for the web service. Do not proceed with a paid plan unless you want it. No disk, database, secret or payment is required by this configuration. Use the assigned onrender.com URL. Test /api/v1/health, /dashboard/, /dashboard/areas/ and /dashboard/insights.html. Check Dallas and Chicago separately.
+    python -c "import secrets; print(secrets.token_urlsafe(32),end='')" | Set-Clipboard
 
-The build recreates the read-only snapshot inside the Docker image. It is separate from the Windows collector. The site's age and comparison calculations refer to the export time. The free service can sleep. It is not an always-on collector. To update the public demo, rerun the export, commit the updated bundle and use Manual Deploy > Deploy latest commit. Repeated manual deploys consume build minutes. The dashboard theme is applied only during cloud build. The regular Docker Compose configuration is unchanged.
+2. In the Variables tab add CIVIC_SYNC with the value enabled. Run Refresh city snapshots from Actions on main. Check the collection and publication jobs. Check Render for a successful deployment from civic-data and compare the publication time with the workflow.
+3. The schedule targets 00:23, 06:23, 12:23 and 18:23 UTC. Runs can be delayed. Set CIVIC_SYNC to disabled to pause. Check GitHub Actions usage, artifact storage and Render build minutes before enabling. Keep spending limits at zero for a no-cost demo.
 
-Optional local rehearsal before publishing
+## Recovery and limitations
 
-    docker build -f cloud/Dockerfile -t civicreplay-demo .
-    docker run --rm -p 127.0.0.1:8010:10000 civicreplay-demo
+The first cloud run starts a new series. The demo IDs in the original sample cannot safely be matched to city IDs. Future runs restore both SQLite databases and the sync log from the preceding successful run using an authenticated encrypted artifact. The key stays in Actions. Protect main and review workflow edits before merging. Only the sanitized export is published. Categories, dates, departments and approximate map cells can still be identifying in combination.
 
-Use http://127.0.0.1:8010/ and press Ctrl+C to stop. Do not use --restore on your laptop. That option is intended only for the fresh image build.
+If either city or its map fails, the last published data remains available. Check Actions first. Failed attempts do not appear in the public log. Encrypted checkpoints expire after four days and depend on the key. If a checkpoint expires or cannot be decrypted, restore from a trusted backup before resuming. The export stops at 40 MB. This is a bounded portfolio demonstration, not a permanent archive. Plan durable database storage for extended operation.
+
+For a local export, run python auto_sync.py run, python cloud/prepare.py and python cloud/validate.py in sequence from the project root. Never commit the data folder or state.bin.
